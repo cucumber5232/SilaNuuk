@@ -2,21 +2,19 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Un rifiuto da raccogliere. Basta passarci sopra: il pescatore lo mette nel sacco e il contatore sale.
+/// Un rifiuto abbandonato. Con E il pescatore lo raccoglie e lo mette nel sacco (se c'e' posto);
+/// conta come "pulito" solo quando il sacco viene svuotato in un cassonetto.
 /// </summary>
-[RequireComponent(typeof(Collider2D))]
-public class TrashItem : MonoBehaviour
+public class TrashItem : Interactable
 {
     public SpriteRenderer spriteRenderer;
-    [Tooltip("Alone tenue che lo rende visibile anche di notte (facoltativo)")]
+    [Tooltip("Alone tenue che aiuta a notare il rifiuto")]
     public SpriteRenderer glow;
-    public float bobHeight = 0.06f;
-    public float bobSpeed = 2.4f;
+    public float pulseSpeed = 2.4f;
 
-    bool collected;
-    Vector3 basePosition;
+    bool taken;
     float phase;
-    float glowAlpha;
+    float glowAlpha = 0.2f;
 
     void Reset()
     {
@@ -25,53 +23,51 @@ public class TrashItem : MonoBehaviour
 
     void Start()
     {
-        basePosition = transform.position;
-        phase = basePosition.x * 1.7f;
+        phase = transform.position.x * 1.7f;
         if (glow != null) glowAlpha = glow.color.a;
-        if (CleanupManager.Instance != null) CleanupManager.Instance.Register(this);
+        if (CleanupManager.Instance != null) CleanupManager.Instance.RegisterTrash(transform.position.x);
     }
 
     void Update()
     {
-        if (collected) return;
-        float wave = 0.5f + 0.5f * Mathf.Sin(Time.time * bobSpeed + phase);
-        transform.position = basePosition + new Vector3(0f, wave * bobHeight, 0f);
-        if (glow != null)
-        {
-            Color c = glow.color;
-            c.a = glowAlpha * (0.55f + 0.45f * wave);
-            glow.color = c;
-        }
+        if (taken || glow == null) return;
+        Color c = glow.color;
+        c.a = glowAlpha * (0.55f + 0.45f * Mathf.Sin(Time.time * pulseSpeed + phase));
+        glow.color = c;
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    public override bool Available(PlayerInteractor who)
     {
-        if (collected) return;
-        if (other.GetComponentInParent<PlayerController2D>() == null) return;
-        collected = true;
-        if (CleanupManager.Instance != null) CleanupManager.Instance.Collect(this);
-        StartCoroutine(Vanish());
+        return !taken;
     }
 
-    IEnumerator Vanish()
+    public override string Prompt(PlayerInteractor who)
     {
-        Collider2D trigger = GetComponent<Collider2D>();
-        if (trigger != null) trigger.enabled = false;
+        return who.HasRoom ? "Raccogli" : "Sacco pieno: cerca un cassonetto";
+    }
+
+    public override void Use(PlayerInteractor who)
+    {
+        if (taken || !who.TryPickUp(transform.position.x)) return;
+        taken = true;
+        StartCoroutine(IntoTheSack(who.transform));
+    }
+
+    IEnumerator IntoTheSack(Transform carrier)
+    {
         if (glow != null) glow.enabled = false;
+        Vector3 from = transform.position;
         Vector3 startScale = transform.localScale;
-        Color startColor = spriteRenderer != null ? spriteRenderer.color : Color.white;
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / 0.22f;
-            transform.localScale = startScale * (1f + 0.5f * t);
-            transform.position += Vector3.up * (Time.deltaTime * 1.6f);
-            if (spriteRenderer != null)
-            {
-                Color c = startColor;
-                c.a = Mathf.Clamp01(1f - t);
-                spriteRenderer.color = c;
-            }
+            t += Time.deltaTime / 0.2f;
+            Vector3 to = carrier != null ? carrier.position + new Vector3(0f, 0.75f, 0f) : from + Vector3.up;
+            float k = Mathf.Clamp01(t);
+            Vector3 p = Vector3.Lerp(from, to, k);
+            p.y += Mathf.Sin(k * Mathf.PI) * 0.35f;
+            transform.position = p;
+            transform.localScale = startScale * Mathf.Lerp(1f, 0.35f, k);
             yield return null;
         }
         Destroy(gameObject);

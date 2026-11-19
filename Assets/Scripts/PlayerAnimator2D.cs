@@ -17,12 +17,18 @@ public class PlayerAnimator2D : MonoBehaviour
     public Sprite[] jump;   // 0 = salita, 1 = apice
     public Sprite[] fall;
     public Sprite[] land;
+    public Sprite[] scrub;  // strofina un muro
+    public Sprite[] pick;   // chinato: raccoglie o asciuga per terra
+
+    [Tooltip("Facoltativo: serve per le pose di raccolta e pulizia")]
+    public PlayerInteractor interactor;
 
     [Header("Velocita' (fotogrammi al secondo)")]
     public float idleFps = 5f;
     public float runFps = 13f;
     public float sprintFps = 17f;
     public float fallFps = 8f;
+    public float scrubFps = 9f;
     [Tooltip("Durata della posa di atterraggio (s)")]
     public float landPoseTime = 0.09f;
 
@@ -49,6 +55,16 @@ public class PlayerAnimator2D : MonoBehaviour
             if (v.y > 1.5f) { clip = jump; fps = 0f; fixedFrame = 0; }
             else if (v.y > -1.5f) { clip = jump; fps = 0f; fixedFrame = 1; }
             else { clip = fall; fps = fallFps; }
+        }
+        else if (interactor != null && interactor.IsScrubbing && Has(interactor.ScrubLow ? pick : scrub))
+        {
+            clip = interactor.ScrubLow ? pick : scrub;
+            fps = scrubFps;
+            if (interactor.ScrubLow) fixedFrame = 0;
+        }
+        else if (interactor != null && interactor.PickTimer > 0f && Has(pick))
+        {
+            clip = pick; fps = 0f; fixedFrame = 0;
         }
         else if (controller.TimeSinceLanded < landPoseTime && Has(land))
         {

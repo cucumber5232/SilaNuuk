@@ -5,32 +5,24 @@ using UnityEngine;
 /// </summary>
 public class ControlsHint : MonoBehaviour
 {
-    [TextArea] public string text = "A / D  muovi     SPAZIO  salta     SHIFT  sprint     W / S  guarda     T  tempo veloce     M  meteo";
-    public float showSeconds = 9f;
+    [TextArea] public string line1 = "A / D  muovi      SPAZIO  salta      SHIFT  sprint      W / S  guarda";
+    [TextArea] public string line2 = "E  raccogli, butta, tira      tieni premuto E  per pulire e riparare      spingi i fusti nel cassone      T  tempo      M  meteo";
+    [Tooltip("Secondi dopo l'inizio del livello in cui i comandi compaiono")]
+    public float startDelay = 0f;
+    public float showSeconds = 14f;
     public float fadeSeconds = 1.5f;
-
-    GUIStyle style;
 
     void OnGUI()
     {
-        float t = Time.timeSinceLevelLoad;
-        if (t > showSeconds + fadeSeconds) return;
-        if (style == null)
-        {
-            style = new GUIStyle(GUI.skin.label);
-            style.alignment = TextAnchor.MiddleCenter;
-            style.fontStyle = FontStyle.Bold;
-        }
-        style.fontSize = Mathf.Max(11, Screen.height / 42);
-        float alpha = t < showSeconds ? 1f : 1f - (t - showSeconds) / fadeSeconds;
-        Rect r = new Rect(0f, Screen.height - style.fontSize * 3.2f, Screen.width, style.fontSize * 2f);
-
-        Color old = GUI.color;
-        GUI.color = new Color(0.03f, 0.04f, 0.12f, 0.8f * alpha);
-        Rect shadow = r; shadow.x += 2f; shadow.y += 2f;
-        GUI.Label(shadow, text, style);
-        GUI.color = new Color(0.96f, 0.98f, 1f, alpha);
-        GUI.Label(r, text, style);
-        GUI.color = old;
+        float t = Time.timeSinceLevelLoad - startDelay;
+        if (t < 0f || t > showSeconds + fadeSeconds) return;
+        float alpha = Mathf.Clamp01(t / 0.4f) * (t < showSeconds ? 1f : 1f - (t - showSeconds) / fadeSeconds);
+        float s = Hud.Scale;
+        Rect band = new Rect(0f, Screen.height - 27f * s, Screen.width, 23f * s);
+        Hud.Fill(band, new Color(0.03f, 0.05f, 0.14f, 0.55f * alpha));
+        Hud.Text(new Rect(0f, band.y + 1f * s, Screen.width, 11f * s), line1, Hud.Label(6.5f, TextAnchor.MiddleCenter),
+            new Color(0.96f, 0.98f, 1f, alpha));
+        Hud.Text(new Rect(0f, band.y + 11f * s, Screen.width, 11f * s), line2, Hud.Label(6.5f, TextAnchor.MiddleCenter),
+            new Color(1f, 0.95f, 0.62f, alpha));
     }
 }

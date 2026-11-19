@@ -471,7 +471,7 @@ def gen_far_town(w=640, h=150, seed=31):
     return r, em
 
 
-def gen_mid_town(w=640, h=210, seed=41):
+def gen_mid_town(w=640, h=210, seed=41, gap=(6, 40), palette=None):
     """Closer terrace of houses on snowy rock, daylight colours + lit-window layer (tileable)."""
     rng = np.random.default_rng(seed)
     H = h + BG_PAD
@@ -479,7 +479,7 @@ def gen_mid_town(w=640, h=210, seed=41):
     y = tile_ridge(w, h * 0.80, 40, 200, seed)
     y = np.round(y / 14) * 14
     y = ndi.gaussian_filter1d(y, 2.0, mode='wrap')
-    cols = ['red', 'yellow', 'blue', 'green', 'teal', 'red', 'violet', 'yellow']
+    cols = palette or ['red', 'yellow', 'blue', 'green', 'teal', 'red', 'violet', 'yellow']
     x = 10; i = 0
     placed = []
     while x < w - 70:
@@ -490,7 +490,7 @@ def gen_mid_town(w=640, h=210, seed=41):
                    chimney=rng.random() < 0.7)
         base = int(y[x:x + sp.w].max()) + 3
         placed.append((sp, x, base - sp.h))
-        x += sp.w + int(rng.integers(6, 40)); i += 1
+        x += sp.w + int(rng.integers(gap[0], gap[1])); i += 1
     rocky_ground(cv, y, rng, snow_t=5, seed=seed)
     for sp, px_, py_ in placed:
         cv.blit(sp.c, px_, py_)
@@ -966,3 +966,523 @@ if __name__ == '__main__':
         sp = TRASH[k](); sheet.blit(sp.c, x, 205 - sp.h); x += sp.w + 6
     Image.fromarray(upscale(sheet.a, 2), 'RGBA').save(f'{out}/town_sheet.png')
     print('ok')
+
+
+# ---------------------------------------------------------------- things to clean, harbour props
+def bin_sprite(seed=0):
+    """Wheelie bin where the collected rubbish is thrown away."""
+    W, H = 26, 33
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    g = ramp('#1d4d3a', '#2f7a57', '#58b07f')
+    body = m_poly(W, H, [(5, 10), (20, 10), (18.5, 28), (6.5, 28)])
+    c.paint(body, g[1]); c.paint(body & (xx <= 7), g[2]); c.paint(body & (xx >= 17), g[0])
+    c.paint(body & ((yy == 16) | (yy == 22)), g[0])
+    lid = m_poly(W, H, [(3, 7), (22, 7), (22, 10), (3, 10)]) | m_rect(W, H, 6, 5, 19, 6)
+    c.paint(lid, g[2]); c.paint(lid & (yy >= 9), g[0]); c.paint(lid & (yy == 5), hx('#8fd6a8'))
+    c.paint(m_rect(W, H, 10, 13, 15, 18), hx('#eaf0fa')); c.paint(m_rect(W, H, 11, 14, 14, 17), g[1]); c.px(12, 15, hx('#eaf0fa')); c.px(13, 16, hx('#eaf0fa'))
+    for wx in (8, 17):
+        wh = m_ellipse(W, H, wx, 29.5, 2.2, 2.2)
+        c.paint(wh, hx('#14161f')); c.px(wx, 29, hx('#4a5068'))
+    c.paint(m_rect(W, H, 2, 9, 3, 12), g[0])
+    sp.hm[c.alpha] = 1.0; sp.hm[lid] = 2.0
+    snow_cap(sp, lid, thick=2, rng=np.random.default_rng(seed + 3))
+    outline(c, OUT)
+    return sp
+
+
+_FONT = {'W': ["#...#", "#...#", "#.#.#", "##.##", "#...#"], 'C': [".###", "#...", "#...", "#...", ".###"]}
+
+
+def wc_cabin(seed=0):
+    """Public toilet cabin: clean sprite + a separate dirt overlay that gets scrubbed away."""
+    W, H = 34, 56
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    b = ramp('#2d4f86', '#3f6fb0', '#6c9bd6')
+    body = m_rect(W, H, 4, 9, 29, 51)
+    c.paint(body, b[1]); c.paint(body & (xx <= 5), b[2]); c.paint(body & (xx >= 28), b[0])
+    c.paint(body & (xx % 5 == 4) & (yy > 12), b[0])
+    roof = m_poly(W, H, [(2, 9), (6, 4), (27, 4), (31, 9)])
+    c.paint(roof, hx('#dfe8fb')); c.paint(roof & ~shift(roof, 0, 1), hx('#ffffff')); c.paint(roof & (yy == 8), hx('#9fb2dc'))
+    door = m_rect(W, H, 9, 16, 24, 50)
+    c.paint(door, hx('#e4ecfa')); c.paint(door & (xx == 9), hx('#ffffff')); c.paint(door & (xx == 24), hx('#9fb2dc'))
+    c.paint(door & (yy == 16), hx('#ffffff'))
+    for vy in (19, 21, 23):
+        c.paint(m_rect(W, H, 12, vy, 21, vy), hx('#9fb2dc'))
+    c.paint(m_rect(W, H, 21, 33, 22, 36), hx('#49537e'))
+    c.paint(m_rect(W, H, 10, 27, 23, 27), hx('#c4d0ea'))
+    sx = 11
+    for ch_ in 'WC':
+        for j, row in enumerate(_FONT[ch_]):
+            for i, v in enumerate(row):
+                if v == '#':
+                    c.px(sx + i, 10 + j, hx('#ffffff'))
+        sx += len(_FONT[ch_][0]) + 2
+    base = m_rect(W, H, 2, 52, 31, 54)
+    c.paint(base, hx('#2a3150')); c.paint(base & (yy == 52), hx('#49537e'))
+    sp.hm[body] = 1.0; sp.hm[door] = 0.3; sp.hm[roof] = 2.0
+    snow_cap(sp, roof, thick=2, rng=np.random.default_rng(seed + 9))
+    outline(c, OUT)
+    # dirt overlay
+    rng = np.random.default_rng(seed + 40)
+    d = Cv(W, H)
+    nz = vnoise2(W, H, 6, seed=seed + 41, octaves=3)
+    grime = (body | door) & (nz > 0.5) & (yy > 14)
+    d.paint(grime, hx('#5a4a2e')); d.paint(grime & (nz > 0.62), hx('#3e3320')); d.paint(grime & (nz > 0.72), hx('#6a7a2e'))
+    for _ in range(9):
+        x = int(rng.integers(6, 28)); y0 = int(rng.integers(12, 36)); ln = int(rng.integers(5, 16))
+        d.paint(m_rect(W, H, x, y0, x, y0 + ln) & (body | door), hx('#4a3a22'))
+    for (p0, p1) in (((10, 30), (16, 38)), ((16, 38), (13, 44)), ((13, 44), (22, 47)), ((18, 28), (23, 31))):
+        d.paint(m_capsule(W, H, p0, p1, 0.8) & door, hx('#1a1226'))
+    return sp, d
+
+
+def stain(variant=0):
+    """Wall dirt drawn over a house: graffiti scribble, grime drips, soot."""
+    W, H = 34, 26
+    cv = Cv(W, H)
+    yy, xx = np.mgrid[0:H, 0:W]
+    rng = np.random.default_rng(60 + variant)
+    if variant == 0:
+        pts = [(3, 18), (8, 6), (12, 19), (17, 5), (21, 18), (26, 8), (30, 17)]
+        for i in range(len(pts) - 1):
+            cv.paint(m_capsule(W, H, pts[i], pts[i + 1], 1.2), hx('#d43f9a'))
+        for i in range(len(pts) - 1):
+            cv.paint(m_capsule(W, H, (pts[i][0] + 1, pts[i][1] + 2), (pts[i + 1][0] + 1, pts[i + 1][1] + 2), 0.6), hx('#1a1226'))
+        cv.paint(m_ellipse(W, H, 27, 20, 3, 2.2), hx('#f2c94c'))
+    elif variant == 1:
+        band = m_rect(W, H, 2, 2, 31, 5) & (vnoise2(W, H, 4, seed=7) > 0.3)
+        cv.paint(band, hx('#5a4a2e'))
+        for x in range(3, 31, 2):
+            ln = int(rng.integers(3, 19))
+            cv.paint(m_rect(W, H, x, 5, x, 5 + ln), hx('#4a3a22') if x % 4 else hx('#6a7a2e'))
+            if ln > 10:
+                cv.px(x + 1, 5 + ln - 2, hx('#3e3320'))
+    else:
+        nz = vnoise2(W, H, 7, seed=11, octaves=3)
+        blob = (((xx - 16) / 14.0) ** 2 + ((yy - 13) / 10.0) ** 2 + (nz - 0.5) * 0.9) < 0.75
+        cv.paint(blob, hx('#2a2530'))
+        cv.paint(blob & (nz > 0.6), hx('#15121c'))
+        edge = ndi.binary_dilation(blob, iterations=2) & ~blob & ((xx + yy) % 2 == 0)
+        cv.paint(edge, hx('#3a3340'))
+        cv.paint(m_ellipse(W, H, 8, 19, 3, 2), hx('#7a3a22'))
+    return cv
+
+
+def oil_puddle():
+    W, H = 42, 9
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    nz = vnoise2(W, H, 6, seed=5, octaves=2)
+    m = (((xx - 20.5) / 20.0) ** 2 + ((yy - 5) / 3.4) ** 2 + (nz - 0.5) * 0.5) < 1.0
+    c.paint(m, hx('#16182a'))
+    c.paint(m & (nz > 0.55) & ((xx + yy) % 2 == 0), hx('#6a3fa0'))
+    c.paint(m & (nz > 0.66) & ((xx + yy) % 3 == 0), hx('#2fa39a'))
+    c.paint(m & ~shift(m, 0, 1), hx('#3a3f66'))
+    sp.hm[m] = 0.3
+    return sp
+
+
+def sparkle():
+    cv = Cv(9, 9)
+    for d in range(-4, 5):
+        a = 255 if abs(d) <= 1 else (190 if abs(d) <= 2 else 110)
+        cv.px(4 + d, 4, hx('#ffffff'), a); cv.px(4, 4 + d, hx('#ffffff'), a)
+    for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        cv.px(4 + dx, 4 + dy, hx('#fff2b8'), 200)
+    return cv
+
+
+def container(color='red', seed=0, W=118, H=62):
+    """Shipping container, big enough to be a platform."""
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    r = WALLS[color]
+    b = m_rect(W, H, 1, 5, W - 2, H - 2)
+    c.paint(b, r[1]); c.paint(b & (xx % 6 == 1), r[0]); c.paint(b & (xx % 6 == 2), r[2])
+    c.paint(b & (yy <= 7), r[2]); c.paint(b & (yy >= H - 6), r[0])
+    c.paint(m_rect(W, H, 1, 5, 3, H - 2) | m_rect(W, H, W - 4, 5, W - 2, H - 2), r[0])
+    c.paint(m_rect(W, H, 10, 16, 40, 24), hx('#eaf0fa')); c.paint(m_rect(W, H, 10, 27, 28, 29), hx('#eaf0fa'))
+    door = m_rect(W, H, W - 40, 9, W - 6, H - 5)
+    c.paint(door & ((xx == W - 40) | (xx == W - 23) | (xx == W - 6)), hx('#2a3150'))
+    for dx in (W - 32, W - 15):
+        c.paint(m_rect(W, H, dx, 12, dx + 1, H - 8), hx('#c4d0ea'))
+        c.paint(m_rect(W, H, dx - 2, H // 2, dx + 3, H // 2 + 1), hx('#49537e'))
+    rng = np.random.default_rng(seed + 30)
+    for _ in range(14):      # rust
+        x = int(rng.integers(4, W - 6)); y = int(rng.integers(H - 16, H - 3))
+        c.paint(m_rect(W, H, x, y, x + int(rng.integers(1, 4)), y + int(rng.integers(0, 2))) & b, hx('#7a3a22'))
+    sp.hm[b] = 1.0; sp.hm[b & (xx % 6 == 1)] = 0.3
+    snow_cap(sp, b, thick=3, rng=np.random.default_rng(seed + 12))
+    outline(c, OUT)
+    return sp
+
+
+def bollard():
+    W, H = 12, 15
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    m = m_rect(W, H, 4, 5, 7, 13) | m_rect(W, H, 2, 3, 9, 5) | m_rect(W, H, 2, 12, 9, 13)
+    c.paint(m, METAL[1]); c.paint(m & (xx <= 4), METAL[2]); c.paint(m & (xx >= 8), METAL[0])
+    c.paint(m_rect(W, H, 2, 2, 9, 2), SNOW[2])
+    sp.hm[m] = 1.5
+    outline(c, OUT)
+    return sp
+
+
+def boat():
+    """The fisherman's boat. Returns sprite and the y (px from the top) of the deck he stands on."""
+    W, H = 176, 100
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    deck = 58
+    hull = m_poly(W, H, [(6, deck), (150, deck), (172, deck - 12), (162, deck + 24), (152, deck + 40), (16, deck + 40), (8, deck + 24)])
+    red = ramp('#7a2430', '#b23a3c', '#d6604c')
+    c.paint(hull, red[1]); c.paint(hull & (yy > deck + 22), red[0])
+    c.paint(hull & (yy >= deck) & (yy <= deck + 4), hx('#eaf0fa')); c.paint(hull & (yy == deck + 5), hx('#9fb2dc'))
+    c.paint(hull & (yy == deck + 12) & (xx % 3 != 0), red[2])
+    c.paint(hull & (yy > deck + 30), hx('#1f2a4a'))
+    for px_ in (40, 70, 100):
+        ring = m_ellipse(W, H, px_, deck + 14, 4.2, 4.2) & ~m_ellipse(W, H, px_, deck + 14, 1.8, 1.8)
+        c.paint(ring, hx('#f2a03a')); c.paint(ring & ~shift(ring, 0, 1), hx('#ffd27a'))
+    cab = m_rect(W, H, 22, deck - 30, 62, deck - 1)
+    c.paint(cab, hx('#e4ecfa')); c.paint(cab & (xx <= 23), hx('#ffffff')); c.paint(cab & (xx >= 60), hx('#9fb2dc'))
+    c.paint(cab & (yy % 6 == 2) & (yy > deck - 16), hx('#c4d0ea'))
+    roofc = m_rect(W, H, 19, deck - 34, 66, deck - 30)
+    c.paint(roofc, hx('#2864a8')); c.paint(roofc & (yy == deck - 34), hx('#5d93cf'))
+    for wx in (27, 39, 51):
+        wn = m_rect(W, H, wx, deck - 26, wx + 8, deck - 18)
+        c.paint(wn, WIN_DARK[1]); c.paint(wn & ((xx - wx) + (yy - (deck - 26)) < 7), WIN_DARK[2])
+        sp.e.a[wn] = np.array(list(WIN_LIT[1]) + [255], np.uint8)
+    mast = m_rect(W, H, 78, deck - 62, 80, deck - 1)
+    c.paint(mast, WOOD[1]); c.paint(mast & (xx == 78), WOOD[2])
+    boom = m_capsule(W, H, (80, deck - 50), (126, deck - 34), 1.0)
+    c.paint(boom, WOOD[1])
+    for (p0, p1) in (((79, deck - 60), (20, deck - 34)), ((79, deck - 60), (150, deck - 2)), ((126, deck - 34), (126, deck - 14))):
+        c.paint(m_line(W, H, p0, p1), hx('#49537e'))
+    c.paint(m_rect(W, H, 122, deck - 14, 130, deck - 8), hx('#49537e'))
+    c.paint(m_rect(W, H, 76, deck - 66, 82, deck - 63), hx('#d13b2e'))
+    for rx in range(88, 150, 10):
+        c.paint(m_rect(W, H, rx, deck - 9, rx, deck - 1), hx('#dfe8fb'))
+    c.paint(m_rect(W, H, 86, deck - 10, 150, deck - 10), hx('#dfe8fb'))
+    box = m_rect(W, H, 96, deck - 8, 112, deck - 1)
+    c.paint(box, hx('#3f6fb0')); c.paint(box & (yy == deck - 8), hx('#6c9bd6'))
+    sp.hm[c.alpha] = 1.0; sp.hm[cab] = 2.0
+    snow_cap(sp, roofc, thick=2, rng=np.random.default_rng(3))
+    outline(c, OUT)
+    sp.meta = dict(deck=deck, waterline=deck + 34)
+    return sp
+
+
+PIER_WATER = 30      # px from the top of the chunk to the water surface (deck top is at row 2)
+
+
+def pier_chunk(seed=0, W=256, H=192, open_water=False):
+    """Wooden quay: plank deck on top, pilings below standing in dark water. open_water: only the sea."""
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    rng = np.random.default_rng(900 + seed)
+    water0 = PIER_WATER
+    wat = dither_gradient(W, H - water0, [(0, hx('#2f6fb0')), (0.25, hx('#1f5596')), (1, hx('#143a70'))], bayer=BAYER4)
+    c.a[water0:, :, :3] = wat; c.a[water0:, :, 3] = 255
+    for _ in range(90):
+        y = int(rng.integers(water0 + 2, H - 2)); x = int(rng.integers(0, W - 8)); ln = int(rng.integers(3, 9))
+        c.a[y, x:x + ln, :3] = hx('#5d93cf') if rng.random() < 0.6 else hx('#143a70')
+    c.a[water0, :, :3] = hx('#8fc3ee'); c.a[water0 + 1, ::2, :3] = hx('#5d93cf')
+    sp.hm[water0:] = 0.2
+    if open_water:
+        return sp
+    back = m_rect(W, H, 0, 12, W - 1, water0 + 6)
+    c.paint(back, hx('#231a26'))
+    for px_ in range(14, W, 44):
+        log = m_rect(W, H, px_, 10, px_ + 9, H - 1)
+        c.paint(log, WOOD[1]); c.paint(log & (xx <= px_ + 1), WOOD[2]); c.paint(log & (xx >= px_ + 8), WOOD[0])
+        c.paint(log & (yy % 13 == 5), WOOD[0])
+        c.paint(log & (yy > water0 - 4) & (yy < water0 + 5), hx('#3f6f5a'))
+        c.paint(m_rect(W, H, px_ - 2, water0 + 5, px_ + 11, water0 + 5), hx('#8fc3ee'))
+        sp.hm[log] = 2.0
+    brace = np.zeros((H, W), bool)
+    for px_ in range(14, W - 30, 44):
+        brace |= m_capsule(W, H, (px_ + 5, 16), (px_ + 49, water0 - 6), 1.6)
+    c.paint(brace, WOOD[0]); c.paint(brace & ~shift(brace, 0, 1), WOOD[1])
+    beam = m_rect(W, H, 0, 9, W - 1, 15)
+    c.paint(beam, WOOD[0]); c.paint(beam & (yy == 9), hx('#231a26')); c.paint(beam & (yy == 15), hx('#231a26'))
+    deckm = m_rect(W, H, 0, 2, W - 1, 8)
+    c.paint(deckm, WOOD[1]); c.paint(deckm & (yy == 2), WOOD[2]); c.paint(deckm & (yy >= 7), WOOD[0])
+    c.paint(deckm & (xx % 16 == 15), WOOD[0])
+    sp.hm[deckm] = 2.0
+    nz = vnoise1(W, 9, seed=seed + 5, octaves=2)
+    fade = np.clip(np.minimum(np.arange(W), np.arange(W)[::-1]) / 6.0, 0, 1)
+    for x in range(W):
+        t = int(round(1 + (nz[x] - 0.45) * 4 * fade[x]))
+        for i in range(max(t, 0)):
+            c.px(x, 2 - i + 1 if t > 1 else 2, SNOW[2] if i == t - 1 else SNOW[1])
+    return sp
+
+
+def gen_harbor_far(w=640, h=150, seed=91):
+    """Distant commercial harbour: quay, container stacks, cranes, tanks (tileable, daylight colours)."""
+    rng = np.random.default_rng(seed)
+    H = h + BG_PAD
+    cv = Cv(w, H); em = Cv(w, H)
+    yy, xx = np.mgrid[0:H, 0:w]
+    q = int(h * 0.74)
+    quay = yy >= q
+    cv.paint(quay, CONC[1]); cv.paint(quay & (yy == q), SNOW[2]); cv.paint(quay & (yy == q + 1), SNOW[1])
+    cv.paint(quay & (yy > q + 8) & ((xx // 6 + yy // 5) % 2 == 0), CONC[0])
+    cols = list(WALLS.keys())
+    x = 6
+    while x < w - 60:
+        kind = rng.random()
+        if kind < 0.55:
+            n = int(rng.integers(2, 6))
+            for i in range(n):
+                hgt = int(rng.integers(1, 4))
+                for j in range(hgt):
+                    r = WALLS[cols[int(rng.integers(0, len(cols)))]]
+                    box = m_rect(w, H, x + i * 15, q - 7 * (j + 1), x + i * 15 + 13, q - 7 * j - 1)
+                    cv.paint(box, r[1]); cv.paint(box & (yy == q - 7 * (j + 1)), r[2]); cv.paint(box & (xx % 3 == 0), r[0])
+                top = m_rect(w, H, x + i * 15, q - 7 * hgt - 1, x + i * 15 + 13, q - 7 * hgt - 1)
+                cv.paint(top, SNOW[2])
+            x += n * 15 + int(rng.integers(10, 30))
+        elif kind < 0.8:
+            cx = x + 16
+            legs = m_rect(w, H, cx - 12, q - 46, cx - 10, q) | m_rect(w, H, cx + 10, q - 46, cx + 12, q)
+            cab = m_rect(w, H, cx - 14, q - 52, cx + 14, q - 46)
+            boom = m_rect(w, H, cx - 30, q - 56, cx + 40, q - 53)
+            cv.paint(legs | cab | boom, hx('#c98a2e')); cv.paint(boom & (yy == q - 56), hx('#f2c94c'))
+            for k in range(-28, 40, 6):
+                cv.paint(m_line(w, H, (cx + k, q - 53), (cx + k + 3, q - 56)), hx('#8a5a1a'))
+            cv.paint(m_line(w, H, (cx + 30, q - 53), (cx + 30, q - 30)), hx('#2a3150'))
+            em.px(cx, q - 57, WIN_LIT[2]); em.px(cx + 38, q - 57, hx('#ff5a4a'))
+            x += 70 + int(rng.integers(0, 30))
+        else:
+            for i in range(int(rng.integers(1, 3))):
+                tx = x + i * 24
+                tank = m_rect(w, H, tx, q - 20, tx + 20, q - 1) | m_ellipse(w, H, tx + 10, q - 20, 10.5, 3)
+                cv.paint(tank, hx('#dfe8fb')); cv.paint(tank & (xx >= tx + 15), hx('#9fb2dc')); cv.paint(tank & (xx <= tx + 3), hx('#ffffff'))
+                cv.paint(tank & (yy == q - 10), hx('#3f6fb0'))
+            x += 60 + int(rng.integers(0, 20))
+    face = (yy >= q + 9) & (yy < q + 14)
+    cv.paint(face, CONC[0]); cv.paint(face & (xx % 24 < 2), hx('#231a26'))
+    cv.a[q + 14:, :, 3] = 0; em.a[q + 14:, :, 3] = 0       # below the quay: the sea of the fjord layer shows through
+    r = Cv(w, H); r.a = daylight_haze(cv.a, hx('#b7cdec'), 0.34)
+    return r, em
+
+
+def water_front(W=256, H=12):
+    """Strip of sea drawn in front of the boat hull so the waterline hides its lower edge."""
+    cv = Cv(W, H)
+    rng = np.random.default_rng(77)
+    cv.a[2:, :, :3] = hx('#1f5596'); cv.a[2:, :, 3] = 255
+    cv.a[1, :, :3] = hx('#8fc3ee'); cv.a[1, :, 3] = 255
+    for x in range(0, W, 2):
+        if rng.random() < 0.5:
+            cv.px(x, 0, hx('#dfe8fb'))
+        if rng.random() < 0.4:
+            cv.px(x, 2, hx('#5d93cf'))
+    for _ in range(40):
+        x = int(rng.integers(0, W - 6)); y = int(rng.integers(4, H))
+        cv.a[y, x:x + int(rng.integers(2, 6)), :3] = hx('#2f6fb0')
+    return cv
+
+
+def splash():
+    cv = Cv(3, 3)
+    cv.px(1, 1, hx('#eaf2ff')); cv.px(0, 1, hx('#b9d2f4'), 200); cv.px(2, 1, hx('#b9d2f4'), 200); cv.px(1, 0, hx('#ffffff'), 220)
+    return cv
+
+
+# ---------------------------------------------------------------- continuous world: headlands, new things to fix
+def headland(W=704, H=236, top=176, seed=5):
+    """Rocky, snow-capped headland drawn behind the walking lane where one place ends and the next begins.
+    'top' px tall above the ground line at its plateau; the image continues below ground so no gap ever shows."""
+    cv = Cv(W, H)
+    rng = np.random.default_rng(seed)
+    x = np.arange(W)
+    nz = vnoise1(W, 60, seed=seed, octaves=3)
+    plateau = (H - top) - 10 + nz * 22                      # y of the crest (px from the image top)
+    ramp = np.clip(np.minimum(x, W - 1 - x) / 96.0, 0, 1)   # slopes down to the ground at both ends
+    ramp = ramp * ramp * (3 - 2 * ramp)
+    ground = H - 60.0
+    y = ground + (plateau - ground) * ramp
+    y = np.round(y / 3) * 3
+    rocky_ground(cv, y, rng, snow_t=6, seed=seed)
+    # ledges with a little snow
+    yy, xx = np.mgrid[0:H, 0:W]
+    led = vnoise2(W, H, 26, seed=seed + 20, octaves=2)
+    ledge = (led > 0.62) & (ndi.sobel(led, axis=0) < -0.02) & (yy > y[None, :] + 14) & cv.alpha
+    cv.paint(ledge, SNOW[1])
+    out = Cv(W, H); out.a = daylight_haze(cv.a, hx('#b7cdec'), 0.16)      # a touch of air: it sits behind the houses
+    return out
+
+
+def fuel_tank(seed=0):
+    """Fuel tank on a stand with a valve; returns (sprite, leak overlay, valve position px)."""
+    W, H = 76, 50
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    g = ramp('#8fa0b8', '#c9d4e4', '#eef3fa')
+    body = m_capsule(W, H, (16, 20), (59, 20), 13)
+    c.paint(body, g[1]); c.paint(body & (yy < 14), g[2]); c.paint(body & (yy > 26), g[0])
+    c.paint(body & ((xx == 26) | (xx == 49)), g[0])
+    c.paint(body & (yy >= 18) & (yy <= 22) & (xx > 28) & (xx < 47), hx('#d13b2e'))
+    for lx_ in (18, 54):
+        leg = m_rect(W, H, lx_, 32, lx_ + 4, 47)
+        c.paint(leg, METAL[1]); c.paint(leg & (xx == lx_), METAL[2])
+    c.paint(m_rect(W, H, 14, 46, 62, 48), METAL[0])
+    pipe = m_rect(W, H, 60, 24, 70, 26) | m_rect(W, H, 68, 24, 70, 34)
+    c.paint(pipe, METAL[1]); c.paint(pipe & (yy == 24), METAL[2])
+    wheel = m_ellipse(W, H, 66, 21, 3.4, 3.4) & ~m_ellipse(W, H, 66, 21, 1.4, 1.4)
+    c.paint(wheel, hx('#d13b2e')); c.paint(wheel & (yy < 20), hx('#f2705c'))
+    sp.hm = np.maximum(sp.hm, dome(body, 13)); sp.hm[pipe | wheel] = 1.5
+    snow_cap(sp, body, thick=2, rng=np.random.default_rng(seed + 2))
+    outline(c, OUT)
+    leak = Cv(W, H)
+    leak.paint(m_rect(W, H, 68, 35, 69, 46), hx('#16182a'))
+    leak.paint(m_ellipse(W, H, 66, 47.5, 9, 2.2), hx('#16182a'))
+    leak.paint(m_ellipse(W, H, 63, 47, 3, 1) & (xx % 2 == 0), hx('#6a3fa0'))
+    stain = body & (xx > 52) & (yy > 22) & (vnoise2(W, H, 5, seed=3) > 0.45)
+    leak.paint(stain, hx('#3e3320'))
+    return sp, leak, (69, 35)
+
+
+def burning_heap():
+    """Rubbish heap: (burning version, burnt-out version covered with snow)."""
+    W, H = 56, 40
+    yy, xx = np.mgrid[0:H, 0:W]
+    rng = np.random.default_rng(31)
+    nz = vnoise1(W, 9, seed=4, octaves=2)
+    top = H - 4 - 15 * np.sin(np.pi * np.clip((np.arange(W) - 3) / (W - 7.0), 0, 1)) ** 0.8 - nz * 4
+    pile = (yy >= top[None, :]) & (yy < H - 1) & (xx > 2) & (xx < W - 3)
+
+    def base(cols):
+        cv = Cv(W, H)
+        cv.paint(pile, cols[1])
+        n2 = vnoise2(W, H, 5, seed=9, octaves=2)
+        cv.paint(pile & (n2 > 0.6), cols[2]); cv.paint(pile & (n2 < 0.38), cols[0])
+        return cv
+    fire = base([hx('#2a2530'), hx('#4a3a2e'), hx('#6a5a44')])
+    for _ in range(16):      # bits of rubbish
+        x = int(rng.integers(6, W - 8)); y = int(rng.integers(H - 14, H - 3))
+        fire.paint(m_rect(W, H, x, y, x + int(rng.integers(1, 4)), y + 1) & pile, [hx('#3f6fb0'), hx('#d13b2e'), hx('#eaf0fa'), hx('#f2c94c')][int(rng.integers(0, 4))])
+    for cx_, hh in ((16, 15), (26, 21), (35, 17), (42, 11)):
+        base_y = int(top[cx_]) + 2
+        fl = m_poly(W, H, [(cx_ - 4, base_y), (cx_ - 1, base_y - hh * 0.6), (cx_, base_y - hh), (cx_ + 2, base_y - hh * 0.5), (cx_ + 4, base_y)])
+        fire.paint(fl, hx('#f2703a'))
+        fire.paint(m_poly(W, H, [(cx_ - 2, base_y), (cx_, base_y - hh * 0.62), (cx_ + 2, base_y)]), hx('#ffd27a'))
+    outline(fire, OUT)
+    ash = Sprite(W, H)
+    ash.c.a = base([hx('#1c1a22'), hx('#2a2530'), hx('#3a3340')]).a
+    ash.hm[pile] = 1.0
+    snow_cap(ash, pile, thick=3, rng=np.random.default_rng(5))
+    outline(ash.c, OUT)
+    return fire, ash
+
+
+def ghost_net():
+    """Lost fishing net with floats, half in the water / over the rocks: hauled in by tapping E."""
+    W, H = 46, 30
+    cv = Cv(W, H)
+    yy, xx = np.mgrid[0:H, 0:W]
+    shape = m_poly(W, H, [(3, 8), (42, 6), (44, 14), (36, 27), (10, 28), (2, 16)])
+    mesh = shape & (((xx + yy) % 4 == 0) | ((xx - yy) % 4 == 0))
+    cv.paint(mesh, hx('#2f8f6a')); cv.paint(mesh & (yy > 18), hx('#1f6a55'))
+    rope = m_capsule(W, H, (3, 8), (42, 6), 1.0)
+    cv.paint(rope, hx('#c9a35a'))
+    for fx_ in (8, 18, 28, 38):
+        fl = m_ellipse(W, H, fx_, 7, 2.6, 2.6)
+        cv.paint(fl, hx('#f2703a')); cv.px(fx_ - 1, 6, hx('#ffd27a'))
+    cv.paint(m_ellipse(W, H, 24, 20, 4, 2.5), hx('#3f6fb0'))        # a bottle caught in it
+    outline(cv, OUT)
+    return cv
+
+
+def tailings():
+    """Mine tailings: (toxic grey-orange spoil heap with a rusty pool, tundra patch that replaces it)."""
+    W, H = 72, 26
+    yy, xx = np.mgrid[0:H, 0:W]
+    nz = vnoise1(W, 8, seed=12, octaves=2)
+    top = H - 3 - 13 * np.sin(np.pi * np.clip((np.arange(W) - 2) / (W - 5.0), 0, 1)) ** 0.7 - nz * 3
+    pile = (yy >= top[None, :]) & (yy < H) & (xx > 1) & (xx < W - 2)
+    n2 = vnoise2(W, H, 6, seed=14, octaves=2)
+    bad = Cv(W, H)
+    bad.paint(pile, hx('#7d7a70')); bad.paint(pile & (n2 > 0.55), hx('#a39c86')); bad.paint(pile & (n2 < 0.4), hx('#5b5850'))
+    bad.paint(pile & (n2 > 0.66) & ((xx + yy) % 2 == 0), hx('#c96a2e'))
+    pool = m_ellipse(W, H, 50, H - 3, 13, 2.6)
+    bad.paint(pool, hx('#b2501e')); bad.paint(pool & (yy == H - 4) & (xx % 3 == 0), hx('#f2a03a'))
+    bad.paint(m_rect(W, H, 14, int(top[14]) - 6, 15, int(top[14]) + 1), hx('#49537e'))      # warning stake
+    bad.paint(m_rect(W, H, 11, int(top[14]) - 9, 18, int(top[14]) - 5), hx('#f2c94c'))
+    outline(bad, OUT)
+    good = Sprite(W, H)
+    low = (yy >= (H - 3 - (H - 3 - top[None, :]) * 0.45)) & pile
+    g = ramp('#3e6a3a', '#5f9a4a', '#9fce6a')
+    good.c.paint(low, g[1]); good.c.paint(low & (n2 > 0.55), g[2]); good.c.paint(low & (n2 < 0.4), g[0])
+    rng = np.random.default_rng(8)
+    ys = np.where(low.any(axis=0), np.argmax(low, axis=0), H - 1)
+    for _ in range(11):
+        x = int(rng.integers(6, W - 6)); y = int(ys[x])
+        good.c.px(x, y - 1, g[0]); good.c.px(x, y - 2, [hx('#f2e85c'), hx('#ffffff'), hx('#e86aa8')][int(rng.integers(0, 3))])
+    good.hm[low] = 0.6
+    outline(good.c, OUT)
+    return bad, good
+
+
+def rusty_barrel(seed=0):
+    sp = barrel('red', seed)
+    a = sp.c.a
+    rng = np.random.default_rng(40 + seed)
+    m = a[..., 3] > 0
+    rgb = a[..., :3].astype(float)
+    grey = rgb.mean(axis=2, keepdims=True)
+    rgb = grey * 0.5 + rgb * 0.5
+    rgb = rgb * np.array([1.05, 0.62, 0.42])                 # rust
+    nz = vnoise2(sp.w, sp.h, 4, seed=seed + 2, octaves=2)
+    rgb[nz > 0.6] *= 0.72
+    a[..., :3] = np.where(m[..., None], np.clip(rgb, 0, 255), a[..., :3]).astype(np.uint8)
+    outline(sp.c, OUT)
+    return sp
+
+
+def scrap_skip():
+    """Open collection skip the rusty drums are pushed into."""
+    W, H = 84, 38
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    y_ = ramp('#a8761f', '#e0a52e', '#f7cf62')
+    body = m_poly(W, H, [(2, 8), (81, 8), (74, 35), (9, 35)])
+    c.paint(body, y_[1]); c.paint(body & (yy <= 10), y_[2]); c.paint(body & (yy >= 31), y_[0])
+    c.paint(body & (xx % 12 == 5), y_[0])
+    c.paint(m_rect(W, H, 30, 15, 53, 25), hx('#2a3150'))
+    for i, row in enumerate(["#.#.###.#.#", "#.#..#..#.#", "#.#..#...#.", ".#...#...#."]):      # a little recycling mark
+        for j, v in enumerate(row):
+            if v == '#':
+                c.px(36 + j, 18 + i, y_[2])
+    c.paint(m_rect(W, H, 0, 6, 83, 8), y_[0]); c.paint(m_rect(W, H, 0, 6, 83, 6), y_[2])
+    sp.hm[body] = 1.0
+    outline(c, OUT)
+    return sp
+
+
+def info_sign():
+    W, H = 26, 40
+    sp = Sprite(W, H); c = sp.c
+    yy, xx = np.mgrid[0:H, 0:W]
+    post = m_rect(W, H, 12, 16, 14, 38)
+    c.paint(post, WOOD[1]); c.paint(post & (xx == 12), WOOD[2])
+    board = m_rect(W, H, 2, 3, 23, 19)
+    c.paint(board, hx('#2864a8')); c.paint(board & (yy <= 4), hx('#5d93cf')); c.paint(board & (yy >= 18), hx('#1f4a80'))
+    c.paint(m_rect(W, H, 12, 6, 13, 7), hx('#ffffff')); c.paint(m_rect(W, H, 12, 9, 13, 15), hx('#ffffff'))       # "i"
+    c.paint(m_rect(W, H, 11, 9, 11, 9) | m_rect(W, H, 11, 15, 14, 15), hx('#ffffff'))
+    sp.hm[board] = 1.5; sp.hm[post] = 1.0
+    snow_cap(sp, board, thick=2, rng=np.random.default_rng(6))
+    outline(c, OUT)
+    return sp
+
+
+def smoke_puff():
+    cv = Cv(8, 8)
+    m = m_ellipse(8, 8, 3.5, 3.5, 3.6, 3.6)
+    cv.paint(m, hx('#6a6a70')); cv.paint(m_ellipse(8, 8, 2.8, 2.8, 2.0, 2.0), hx('#8a8a90'))
+    return cv

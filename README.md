@@ -1,22 +1,71 @@
 # Sila – Nuuk
 
-Platform 2D in pixel art ambientato a **Nuuk, Groenlandia**. Un vecchio pescatore e il suo cane percorrono la città
-e la ripuliscono dai rifiuti: bottiglie, lattine, sacchetti, reti da pesca, pneumatici e fusti abbandonati.
+Platform 2D in pixel art ambientato a **Nuuk, Groenlandia**. Un vecchio pescatore arriva in barca con il suo cane e
+trova una città grigia e sporca: bottiglie, lattine, sacchetti, reti da pesca, pneumatici e fusti abbandonati, muri
+imbrattati, chiazze di olio, perdite di carburante, scarti di miniera. Camminando dal porto alla costa la ripulisce,
+e più pulisce più tornano i colori, la luce e il bel tempo. Lungo la strada, cartelli con fatti reali sulla Groenlandia.
 Progetto universitario realizzato con **Unity 6.3 LTS (6000.3.11f1)** e URP 2D.
 
-## Obiettivo
+## Un solo mondo, tre luoghi
 
-Raccogliere tutti i rifiuti del livello: basta passarci sopra. Il contatore in alto a sinistra mostra il progresso;
-man mano che si pulisce sparisce anche lo sporco che galleggia nel fiordo.
+Non ci sono livelli separati né cambi di scena: si cammina sempre in avanti e si passa da un luogo all'altro.
+
+| Luogo | Cosa si trova |
+| --- | --- |
+| 1 · Il porto | Il pescatore arriva in barca da fuori schermo e attracca al molo: container, casse, un serbatoio che perde |
+| 2 · La città | Le strade di Nuuk tra le case colorate, un rogo di rifiuti, vecchi fusti arrugginiti |
+| 3 · La costa | Fuori dall'abitato, tra scogli, essiccatoi e iceberg: reti fantasma, scarti di miniera |
+
+Tra un luogo e l'altro si costeggia un promontorio roccioso: è lì dietro che gli sfondi lontani cambiano, senza stacchi.
+Intanto l'ora continua a scorrere: il viaggio attraversa giorno, tramonto e notte.
+
+All'inizio **tutto è grigio**: colori spenti, velo di smog, cielo coperto, pioggia o neve frequenti. È la **pulizia totale**
+di tutti e tre i luoghi (la barra in alto a sinistra) a schiarire lo schermo: riporta saturazione e luce, scioglie lo smog
+e lo sporco che galleggia nel fiordo, rende sempre più probabile il sereno. Gli abitanti invece reagiscono a quanto è
+pulito il *loro* luogo. A mondo pulito il cielo si apre.
+
+## Cosa si fa
+
+| Azione | Come |
+| --- | --- |
+| Raccogliere i rifiuti | `E`: finiscono nel sacco, che ne tiene 5 |
+| Buttarli nel cassonetto | `E` vicino a un cassonetto verde: solo allora contano come tolti di mezzo |
+| Pulire muri, WC, chiazze di olio | tenere premuto `E` |
+| Chiudere la valvola del serbatoio che perde | tenere premuto `E`: le gocce smettono |
+| Spegnere il rogo di rifiuti con la neve | tenere premuto `E`: il fumo smette |
+| Bonificare gli scarti di miniera | tenere premuto `E`: al loro posto torna la tundra |
+| Tirare a riva le reti fantasma | premere `E` più volte |
+| Portare via i fusti arrugginiti | spingerli camminandoci contro fino al cassone giallo |
+| Leggere i cartelli blu | avvicinarsi: mostrano un fatto reale |
+| Parlare con gli abitanti | avvicinarsi |
+
+## Fatti reali
+
+I cartelli lungo il percorso riportano fatti documentati sull'inquinamento e lo sfruttamento del territorio in Groenlandia:
+
+| Fatto | Fonte |
+| --- | --- |
+| I rifiuti sulle spiagge della Groenlandia occidentale sono quasi tutti di origine locale | Wageningen University & Research, analisi del 2019 |
+| Fuoriuscita di circa 7.000 litri di carburante per aerei al deposito vicino al porto di Nuuk (agosto 2025) | Sermitsiaq, via LEO Network |
+| Ikateq: la base americana Bluie East Two abbandonata nel 1947 con migliaia di fusti di carburante, i «fiori americani» | National Geographic, ArcticToday |
+| Stop alle nuove licenze per petrolio e gas e divieto di estrarre uranio (2021) | Governo della Groenlandia, Reuters |
+| Maarmorilik: la miniera di piombo e zinco «Angelo Nero» (1973-1990) scaricò gli scarti nel fiordo | Aarhus University (DCE) |
+| Kangaatsiaq: due sversamenti per circa 27.000 litri stimati (2025) | KNR, via LEO Network |
+| Camp Century: gasolio, PCB e rifiuti radioattivi sotto il ghiaccio, che il disgelo potrebbe scoprire | Colgan et al., Geophysical Research Letters, 2016; NASA |
+
+I testi dei cartelli si trovano in `Tools/ArtGenerator/build_assets.py` (funzione `sign_at`).
 
 ## Comandi
 
 | Tasto | Azione |
 | --- | --- |
-| `A` / `D` (o frecce) | muoversi |
+| `A` / `D` (o frecce) | muoversi (e spingere i fusti) |
 | `Spazio` | saltare (tenendo premuto si salta più in alto) |
 | `Shift` | sprint |
+| `E` | raccogliere, svuotare il sacco, tirare la rete |
+| `E` (tenuto) | pulire, chiudere la valvola, spegnere il rogo, bonificare |
 | `W` | guardare in alto da fermi |
+| `Invio` | ricominciare, quando tutto è pulito |
 | `T` (tenuto) | far scorrere il tempo più in fretta |
 | `M` | cambiare meteo (sereno, neve, pioggia) |
 
@@ -24,7 +73,13 @@ man mano che si pulisce sparisce anche lo sporco che galleggia nel fiordo.
 
 L'ora avanza da sola (un giorno dura 4 minuti, regolabile): cambiano il cielo, la luce, i colori degli sfondi;
 di notte si accendono lampioni e finestre e, col cielo sereno, compare l'aurora. Il meteo passa da solo tra
-sereno, neve e pioggia. Tutto si regola dall'oggetto **Game** nella scena (`DayNightCycle`, `WeatherSystem`).
+sereno, neve e pioggia, e tende al sereno man mano che il mondo viene pulito.
+
+Pioggia e neve **si fermano su ciò che incontrano**: terreno, molo, casse, container, piattaforme, cassonetti, cabine,
+fusti, il pescatore stesso e i tetti delle case. Le gocce fanno uno schizzo, i fiocchi restano posati un attimo e si sciolgono.
+Cadono su due piani: quello davanti arriva fino alla strada, quello dietro batte sui tetti.
+
+Tutto si regola dall'oggetto **Game** della scena (`DayNightCycle`, `WeatherSystem`, `WorldMood`, `WorldZones`, `CleanupManager`).
 
 ## Stile
 
@@ -36,23 +91,44 @@ Pixel art "hi-bit" (32 pixel per unità, palette estesa) con illuminazione dinam
 2. In Unity Hub: *Add → Add project from disk* e scegli questa cartella.
 3. Apri `Assets/Scenes/Nuuk.unity` e premi Play.
 
-Se la scena `Nuuk` non esiste ancora, viene creata da sola alla prima apertura del progetto.
-Per ricrearla da zero: menu **Sila → Ricostruisci la scena di Nuuk**.
+Se la scena non esiste ancora, viene creata da sola alla prima apertura del progetto.
+Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 
 ## Struttura
 
 | Cartella | Contenuto |
 | --- | --- |
-| `Assets/Art` | Sprite: `Player`, `Dog`, `Trash`, `Props`, `Tiles`, `Backgrounds`, `FX` (`*_n.png` = normal map, `*_emit.png` = parti luminose) |
-| `Assets/Scripts` | `PlayerController2D` (movimento, salto, sprint), `PlayerAnimator2D`, `DogCompanion`, `TrashItem`, `CleanupManager`, `DayNightCycle`, `WeatherSystem`, `CameraFollow2D`, `ParallaxLayer`, `LightFlicker2D`, `BlobShadow`, `ControlsHint` |
-| `Assets/Editor` | `SceneBuilder` (monta la scena e imposta l'importazione pixel art) e `LevelData` (disposizione del livello, generato) |
+| `Assets/Art` | Sprite: `Player`, `Dog`, `Npc`, `Trash`, `Props`, `Tiles`, `Backgrounds`, `FX` (`*_n.png` = normal map, `*_emit.png` = parti luminose) |
+| `Assets/Scripts` | Vedi sotto |
+| `Assets/Editor` | `SceneBuilder` (monta la scena e imposta l'importazione pixel art) e `LevelData` (disposizione del mondo, generato) |
+| `Assets/Scenes` | `Nuuk`: l'intero mondo in una scena |
 | `Assets/Settings` | Impostazioni URP 2D |
 | `Tools/ArtGenerator` | Script Python (Pillow, NumPy, SciPy) che generano tutti gli sprite e `LevelData.cs` |
 
-## Regolare il movimento
+### Script
 
-Seleziona l'oggetto **Player** nella scena: velocità di corsa e sprint, altezza e durata del salto,
-"coyote time" e buffer del salto sono campi dell'Inspector di `PlayerController2D`.
+| Script | A cosa serve |
+| --- | --- |
+| `PlayerController2D`, `PlayerAnimator2D` | movimento, salto, sprint e animazioni del pescatore |
+| `PlayerInteractor` | azioni con `E`: sceglie l'oggetto più vicino, gestisce il sacco, mostra il suggerimento |
+| `Interactable` | base comune di `TrashItem` (rifiuto), `TrashBin` (cassonetto), `Cleanable` (cose da pulire, chiudere, spegnere, bonificare, tirare) e `PushableWaste` (fusto da spingere) |
+| `ScrapSkip`, `InfoSign` | cassone di raccolta dei fusti; cartello con un fatto reale |
+| `WorldZones` | i tre luoghi: accende gli sfondi giusti, mostra il titolo quando si entra |
+| `CleanupManager` | conta rifiuti e lavori, in totale e per luogo; interfaccia |
+| `WorldMood` | da grigio a colorato: saturazione, esposizione, smog e tendenza del meteo seguono la pulizia totale |
+| `DayNightCycle`, `WeatherSystem` | ciclo giorno/notte, meteo, particelle che urtano terreno, tetti e oggetti |
+| `NpcWalker` | abitanti che passeggiano e parlano |
+| `LevelIntro` | arrivo in barca |
+| `DogCompanion` | il cane che segue le orme del padrone |
+| `CameraFollow2D`, `ParallaxLayer`, `LightFlicker2D`, `BlobShadow`, `SparkleFx`, `ControlsHint`, `Hud` | camera, sfondi, luci, ombre, scintille, testi |
+
+## Regolare il gioco
+
+- **Movimento**: oggetto **Player** → `PlayerController2D` (velocità, altezza e durata del salto, "coyote time").
+- **Sacco**: oggetto **Player** → `PlayerInteractor` → `capacity`.
+- **Quanto è grigio l'inizio**: oggetto **Game** → `WorldMood` (saturazione, esposizione, smog).
+- **Disposizione del mondo** (rifiuti, cassonetti, lavori, cartelli, abitanti, frasi): `Tools/ArtGenerator/build_assets.py`,
+  poi rigenerare e ricostruire la scena dal menu **Sila**.
 
 ## Rigenerare gli sprite
 

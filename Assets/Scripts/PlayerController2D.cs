@@ -47,6 +47,9 @@ public class PlayerController2D : MonoBehaviour
     public bool IsSprinting { get; private set; }
     public int Facing { get; private set; } = 1;
     public Vector2 Velocity => body != null ? body.linearVelocity : Vector2.zero;
+    /// <summary>true = i comandi sono ignorati (per esempio mentre la barca arriva al molo).</summary>
+    [HideInInspector] public bool inputLocked;
+
     /// <summary>Tempo trascorso dall'ultimo atterraggio (s).</summary>
     public float TimeSinceLanded { get; private set; } = 10f;
 
@@ -90,6 +93,13 @@ public class PlayerController2D : MonoBehaviour
     void Update()
     {
         ReadInput(out Vector2 move, out bool jumpPressed, out bool jumpDown, out bool sprintDown);
+        if (inputLocked)
+        {
+            move = Vector2.zero;
+            jumpPressed = false;
+            jumpDown = false;
+            sprintDown = false;
+        }
         MoveInput = move;
         jumpHeld = jumpDown;
         sprintHeld = sprintDown;
@@ -125,8 +135,23 @@ public class PlayerController2D : MonoBehaviour
 #endif
     }
 
+    /// <summary>Fa voltare il personaggio (1 = destra, -1 = sinistra) senza muoverlo.</summary>
+    public void Face(int direction)
+    {
+        if (direction != 0) Facing = direction > 0 ? 1 : -1;
+    }
+
     void FixedUpdate()
     {
+        if (!body.simulated)
+        {
+            // trasportato (sulla barca): fermo in piedi
+            IsGrounded = true;
+            wasGrounded = true;
+            IsSprinting = false;
+            return;
+        }
+
         float dt = Time.fixedDeltaTime;
         Vector2 v = body.linearVelocity;
 

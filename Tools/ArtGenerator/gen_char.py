@@ -53,6 +53,8 @@ HEAD_Z = {k: 3.0 for k in HEAD_COL}
 HEAD_Z.update({'W': 3.6, 'w': 3.4, 'g': 3.2, 'n': 3.8, 'o': 3.5, 'O': 3.8, 'p': 3.3})
 for r in HEAD:
     assert len(r) == 17, (r, len(r))
+HAS_SACK = True
+HEAD_RISE = 15.0
 
 
 def ik(p_root, p_end, a, b, bend=1):
@@ -185,8 +187,9 @@ def torso(fig, hip, sh, squash=0):
     c.paint(hem_rows & (yy == int(round(hem_y)) - 2) & (xx % 2 == 0), TRIM_RED)
     c.paint(m & (yy == int(round(hem_y)) - 3), PARKA[1])
     # sack strap across the chest
-    strap = m & (np.abs((xx - (sx - 4)) - (yy - (sy + 1)) * 0.9) < 0.7) & (yy < hem_y - 4)
-    c.paint(strap, SACK[1])
+    if HAS_SACK:
+        strap = m & (np.abs((xx - (sx - 4)) - (yy - (sy + 1)) * 0.9) < 0.7) & (yy < hem_y - 4)
+        c.paint(strap, SACK[1])
     fig.hm[hem_rows] += 0.6
     return m
 
@@ -211,7 +214,7 @@ def head(fig, cx, top):
             x, y = ox + i, oy + j
             if 0 <= x < CW and 0 <= y < CH:
                 c.px(x, y, HEAD_COL[ch_])
-                fig.hm[y, x] = 4.0 + HEAD_Z[ch_]
+                fig.hm[y, x] = 4.0 + HEAD_Z.get(ch_, 3.0)
     d = dome(hm_mask, 6)
     fig.hm[hm_mask] += d[hm_mask] * 0.8
 
@@ -234,7 +237,7 @@ def draw(pose):
     shy = hipy - 11 + pose.get('sh_dy', 0)
     hdx, hdy = pose.get('head', (0, 0))
     head_cx = shx + 1.0 + hdx + lean * 0.35
-    head_top = shy - 15.0 + hdy
+    head_top = shy - HEAD_RISE + hdy
     nape = (head_cx - 4.5, shy + 0.8)
     # scarf tail (behind everything)
     pts = [nape] + [(nape[0] + dx, nape[1] + dy) for dx, dy in pose['scarf']]
@@ -245,13 +248,84 @@ def draw(pose):
     fb = pose['legB']; ff = pose['legF']
     leg(f, (hipx + 1.0, hipy), (hipx + fb[0], G + fb[1]), dark=True, bend=pose.get('bendB', 1), toe_pitch=pose.get('pitchB', 0))
     leg(f, (hipx - 1.0, hipy), (hipx + ff[0], G + ff[1]), dark=False, bend=pose.get('bendF', 1), toe_pitch=pose.get('pitchF', 0))
-    sack(f, (shx, shy))
+    if HAS_SACK:
+        sack(f, (shx, shy))
     torso(f, (hipx, hipy), (shx, shy))
     head(f, head_cx, head_top)
     neck_wrap(f, shx + lean * 0.2, shy - 0.2)
     arm(f, sh_f, (sh_f[0] + hf[0], sh_f[1] + hf[1]), dark=False, bend=pose.get('bendArmF', -1))
     outline(f.c, OUT)
     return f
+
+
+# ---------------------------------------------------------------- styles (player + townspeople)
+HEAD_HOOD = [
+    "......hhhHHH.....",
+    "....hhhhhHHHHH...",
+    "...hhhhhhhHHfFF..",
+    "..dhhhhhhhffFFFF.",
+    "..dhhhhhhffFFFFFF",
+    ".ddhhhhhffgkkkkfF",
+    ".ddhhhhffkkkKKkgF",
+    ".ddhhhhfgkSSSSSgF",
+    ".ddhhhhfgkSeSeSgF",
+    ".ddhhhhfgsSeSeSgf",
+    ".ddhhhhfgscSSSsgf",
+    ".dddhhhffgsSmSgff",
+    "..ddhhhhffgggfffg",
+    "..dddhhhhfffffgg.",
+    "...ddddhhhgggg...",
+    ".....dddddd......",
+]
+_FISHER = dict(PARKA=PARKA, FUR=FUR, TRIM_RED=TRIM_RED, SKIN=SKIN, SCARF=SCARF, PANTS=PANTS, BOOT=BOOT, BOOT_CUFF=BOOT_CUFF,
+               MITT=MITT, SACK=SACK, HEAD=HEAD, HEAD_COL=HEAD_COL, HAS_SACK=True, HEAD_RISE=15.0)
+
+
+def _hood_cols(parka, skin, hair=('#2b2034', '#463552')):
+    return {'H': parka[3], 'h': parka[2], 'd': parka[1], 'F': hx('#fff8e6'), 'f': hx('#e6d8bd'), 'g': hx('#b9a68c'),
+            'S': skin[2], 's': skin[1], 't': skin[0], 'k': hx(hair[0]), 'K': hx(hair[1]),
+            'e': hx('#1a1226'), 'w': hx('#ffffff'), 'm': hx('#b0584e'), 'c': hx('#f09a86')}
+
+
+def _hooded(parka, scarf, pants, mitt, skin=None, hair=('#2b2034', '#463552')):
+    skin = skin or ramp('#a35f49', '#d89670', '#f2be95')
+    return dict(PARKA=parka, FUR=ramp('#8c7a6c', '#b9a68c', '#e6d8bd', '#fff8e6'), TRIM_RED=scarf[2], SKIN=skin, SCARF=scarf,
+                PANTS=pants, BOOT=ramp('#7d6f6a', '#b8a996', '#e4d7c0', '#fff6e6'), BOOT_CUFF=ramp('#8e2a34', '#d0453c', '#f07a62'),
+                MITT=mitt, SACK=SACK, HEAD=HEAD_HOOD, HEAD_COL=_hood_cols(parka, skin, hair), HAS_SACK=False, HEAD_RISE=13.5)
+
+
+_WORKER_COL = dict(HEAD_COL)
+_WORKER_COL.update({'B': hx('#a84a16'), 'b': hx('#e8782a'), 'p': hx('#ffd27a'), 'o': hx('#c9601e'), 'O': hx('#f79a4a'),
+                    'W': SKIN[2], 'w': SKIN[1], 'g': SKIN[0], 'h': hx('#3a2a2a'), 'k': hx('#3a2a2a')})
+STYLES = {
+    'fisherman': _FISHER,
+    'npc_red': _hooded(ramp('#5e1c2c', '#8f2a2e', '#cf4a32', '#f07b45', '#ffa869'), ramp('#125863', '#1c8f8c', '#2fc4ae', '#8ef5d6'),
+                       ramp('#11162f', '#1c2348', '#2c376a', '#44538f'), ramp('#8a5216', '#c8882a', '#f0b942', '#ffe08a')),
+    'npc_teal': _hooded(ramp('#0f3d44', '#17616a', '#239a9a', '#4fc7bd', '#9be8d8'), ramp('#8a5216', '#c8882a', '#f0b942', '#ffe08a'),
+                        ramp('#231a33', '#33264a', '#4a386a', '#6a5490'), ramp('#5e1c2c', '#8f2a2e', '#cf4a32', '#f07b45'),
+                        skin=ramp('#8f5a44', '#b97d5c', '#d9a37e'), hair=('#15101d', '#2b2034')),
+    'npc_worker': dict(PARKA=ramp('#6e5a10', '#a88a18', '#e2bf22', '#f7e05a', '#fff3a0'), FUR=ramp('#6f7890', '#a9b4cc', '#dfe6f4', '#ffffff'),
+                       TRIM_RED=hx('#6f7890'), SKIN=SKIN, SCARF=ramp('#15101d', '#2b2034', '#463552', '#6a5490'),
+                       PANTS=ramp('#11162f', '#1c2348', '#2c376a', '#44538f'), BOOT=ramp('#0d0a09', '#1c1a22', '#2e2c38', '#44424f'),
+                       BOOT_CUFF=ramp('#44424f', '#6f6c7c', '#9a97a8'), MITT=ramp('#15101d', '#2b2034', '#463552', '#6a5490'), SACK=SACK,
+                       HEAD=HEAD, HEAD_COL=_WORKER_COL, HAS_SACK=False, HEAD_RISE=15.0),
+}
+
+
+def use_style(name):
+    globals().update(STYLES[name])
+
+
+def npc_frames(style):
+    """Idle + calm walk for a townsperson."""
+    use_style(style)
+    out = {}
+    for i in range(4):
+        out[f'{style}_idle_{i}'] = draw(idle(i))
+    for i in range(8):
+        out[f'{style}_walk_{i}'] = draw(run(i, stride=4.2, lift=2.4, lean=0.5, arm_amp=3.0))
+    use_style('fisherman')
+    return out
 
 
 # ---------------------------------------------------------------- animations
@@ -320,6 +394,20 @@ def land():
                 armF=(4.5, 7.0), armB=(-2.0, 8.0), scarf=[(-k * 1.6, k * 1.4 - (k ** 1.3) * 0.5) for k in range(1, 4)])
 
 
+def scrub(i, n=4):
+    """Scrubbing a wall / cabin in front of him: the brush hand circles at chest height."""
+    ph = 2 * np.pi * i / n
+    return dict(hip=(0, 0), lean=1.5, head=(0.4, 0), legF=(-2.0, 0), legB=(3.6, 0), bendF=1, bendB=1,
+                armF=(9.0 + 0.9 * np.cos(ph), 0.6 + 3.2 * np.sin(ph)), armB=(6.4 - 0.9 * np.cos(ph), 4.6 - 1.4 * np.sin(ph)),
+                bendArmF=-1, bendArmB=-1, scarf=scarf_hang(ph))
+
+
+def pick():
+    """Bending down to pick something up / wipe the ground."""
+    return dict(hip=(0, 4), lean=2.8, sh_dy=1, head=(0.9, 1), legF=(-3.0, 0), legB=(4.6, 0), bendF=1, bendB=1,
+                armF=(7.5, 8.6), armB=(1.0, 8.0), scarf=[(-k * 1.4, k * 1.6 - (k ** 1.3) * 0.4) for k in range(1, 4)])
+
+
 ANIMS = {
     'idle': [idle(i) for i in range(4)],
     'run': [run(i) for i in range(8)],
@@ -327,10 +415,13 @@ ANIMS = {
     'jump': [jump(0), jump(1)],
     'fall': [fall(0), fall(1)],
     'land': [land()],
+    'scrub': [scrub(i) for i in range(4)],
+    'pick': [pick()],
 }
 
 
 def all_frames():
+    use_style('fisherman')
     out = {}
     for name, poses in ANIMS.items():
         for i, p in enumerate(poses):

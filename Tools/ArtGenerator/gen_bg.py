@@ -292,6 +292,51 @@ def gen_cloud(w=150, h=46, seed=0):
     return cv
 
 
+def gen_icebergs(w=1280, h=120, seed=3, big=False):
+    """Icebergs standing on the waterline (bottom edge of the image), daylight colours."""
+    rng = np.random.default_rng(seed)
+    cv = Cv(w, h)
+    yy, xx = np.mgrid[0:h, 0:w]
+    n = 6 if big else 11
+    xs = np.sort(rng.uniform(40, w - 40, n))
+    for cx in xs:
+        bw = rng.uniform(60, 150) if big else rng.uniform(22, 70)
+        bh = min(h - 6, bw * rng.uniform(0.45, 0.8) * (1.0 if big else 0.8))
+        k = int(rng.integers(4, 8))
+        pts = [(cx - bw / 2, h)]
+        for i in range(k + 1):
+            t = i / k
+            pts.append((cx - bw / 2 + t * bw, h - bh * (0.35 + 0.65 * rng.random()) * np.sin(np.pi * (0.12 + 0.76 * t)) ** 0.6))
+        pts.append((cx + bw / 2, h))
+        m = m_poly(w, h, pts)
+        if m.sum() < 30:
+            continue
+        top = np.where(m.any(axis=0), np.argmax(m, axis=0), h)
+        slope = np.gradient(ndi.gaussian_filter1d(top.astype(float), 2.0))
+        lit = m & (slope[None, :] < 0.05)
+        cv.paint(m, hx('#a9c6ec'))
+        cv.paint(lit, hx('#eef4fd'))
+        cv.paint(m & ~shift(m, 0, 1), hx('#ffffff'))
+        streak = m & (((xx * 2 + yy) % 19) < 2) & (yy > top[None, :] + 4)
+        cv.paint(streak, hx('#8fb3e2'))
+        cv.paint(m & (yy >= h - 4), hx('#6fa0d8')); cv.paint(m & (yy >= h - 2), hx('#4a8fd0'))
+    return cv
+
+
+def gen_smog(w=480, h=270, seed=8):
+    """Grey veil over the whole picture while the place is still dirty (alpha is driven by the game)."""
+    nz = vnoise2(w, h, 70, seed=seed, octaves=3)
+    yy, xx = np.mgrid[0:h, 0:w]
+    cv = Cv(w, h)
+    cv.a[..., :3] = hx('#8f8f88')
+    cv.a[nz > 0.55, :3] = hx('#9a9890')
+    cv.a[nz < 0.4, :3] = hx('#84857f')
+    a = 0.72 + 0.28 * nz
+    thr = BAYER4[yy % 4, xx % 4]
+    cv.a[..., 3] = np.where(a > 0.72 + 0.28 * thr, 255, 200).astype(np.uint8)
+    return cv
+
+
 if __name__ == '__main__':
     import os, sys
     out = sys.argv[1] if len(sys.argv) > 1 else '../out/preview'
