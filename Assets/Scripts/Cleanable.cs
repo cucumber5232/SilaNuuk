@@ -26,6 +26,11 @@ public class Cleanable : Interactable
     public float rise = 0f;
     [Tooltip("Zona in cui compaiono le scintille")]
     public Vector2 sparkleArea = new Vector2(0.9f, 0.7f);
+    [Tooltip("Tono del suono di lavoro: 1 = spazzola, piu' basso per valvole e pale")]
+    public float workPitch = 1f;
+    [Tooltip("Facoltativo: suono continuo finche' il problema c'e' (il crepitio del rogo); si sente solo da vicino")]
+    public AudioSource hum;
+    public float humRange = 9f;
 
     public float Progress { get; private set; }
     public bool Done { get; private set; }
@@ -51,6 +56,20 @@ public class Cleanable : Interactable
         if (CleanupManager.Instance != null) CleanupManager.Instance.RegisterJob(transform.position.x);
     }
 
+    void Update()
+    {
+        if (hum == null) return;
+        // si sente solo avvicinandosi, e si spegne insieme al problema
+        float level = 0f;
+        if (!Done && CleanupManager.Instance != null && CleanupManager.Instance.player != null)
+        {
+            float d = Mathf.Abs(CleanupManager.Instance.player.transform.position.x - transform.position.x);
+            float near = Mathf.Clamp01(1f - d / Mathf.Max(0.1f, humRange));
+            level = near * near * (1f - Progress) * (Sfx.Instance != null ? Sfx.Instance.volume : 0.45f);
+        }
+        hum.volume = Mathf.MoveTowards(hum.volume, level, Time.deltaTime * 0.8f);
+    }
+
     public override bool Hold { get { return mashCount <= 0; } }
     public override bool Low { get { return low; } }
     public override float Progress01 { get { return Progress; } }
@@ -68,6 +87,7 @@ public class Cleanable : Interactable
     public override void Work(PlayerInteractor who, float deltaTime)
     {
         if (mashCount > 0) return;
+        Sfx.Work(workPitch);
         Advance(deltaTime / Mathf.Max(0.1f, seconds), deltaTime);
     }
 
@@ -75,6 +95,7 @@ public class Cleanable : Interactable
     {
         if (mashCount <= 0) return;
         if (who != null) who.Nudge();
+        Sfx.Net();
         Advance(1f / mashCount, 1f);
     }
 

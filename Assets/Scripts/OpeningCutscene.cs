@@ -16,7 +16,11 @@ public class OpeningCutscene : MonoBehaviour
 
     [Header("Racconto")]
     [TextArea] public string[] lines = new string[0];
-    public float lettersPerSecond = 34f;
+    public float lettersPerSecond = 17f;
+    [Tooltip("Secondi in cui ogni frase resta ferma dopo essere stata scritta")]
+    public float holdSeconds = 1.4f;
+    [Tooltip("Il suono delle lettere che compaiono")]
+    public TypeSound typing;
 
     [Header("Viaggio in barca")]
     public Transform boat;
@@ -43,6 +47,11 @@ public class OpeningCutscene : MonoBehaviour
     float normalMinX;
     float settleFromMinX;
     bool skipped;
+    Narrator narrator;
+    float storyClock = -1.2f;     // il racconto comincia poco dopo che lo schermo si e' aperto sul mare
+    int shownLine = -1;
+    int shownLetters;
+    float shownAlpha;
 
     void Awake()
     {
@@ -52,6 +61,8 @@ public class OpeningCutscene : MonoBehaviour
     void Start()
     {
         if (!Cinema.Active) { enabled = false; return; }
+        narrator = new Narrator(lines, lettersPerSecond, holdSeconds);
+        seconds = Mathf.Max(seconds, narrator.Duration + 3.5f);       // il viaggio dura almeno quanto il racconto
         Sailing = true;
         player.inputLocked = true;
         if (playerBody != null) playerBody.simulated = false;
@@ -81,6 +92,7 @@ public class OpeningCutscene : MonoBehaviour
                 clock = Mathf.Max(clock, titleSeconds);
             }
             if (clock > titleSeconds * 0.5f) t += Time.deltaTime / Mathf.Max(0.1f, seconds);
+            Tell();
             Place(Mathf.Clamp01(t));
             if (t >= 1f) Dock();
         }
@@ -94,6 +106,21 @@ public class OpeningCutscene : MonoBehaviour
                 enabled = false;
             }
         }
+    }
+
+    /// <summary>Fa avanzare il racconto e suona le lettere appena comparse.</summary>
+    void Tell()
+    {
+        if (skipped || narrator == null) { shownLine = -1; return; }
+        if (clock > titleSeconds - 1.0f) storyClock += Time.deltaTime;
+        int line, letters;
+        float alpha;
+        if (!narrator.Sample(storyClock, out line, out letters, out alpha)) { shownLine = -1; return; }
+        if (line != shownLine) shownLetters = 0;
+        if (letters > shownLetters && typing != null) typing.Letters(narrator.Line(line), shownLetters, letters, 1f);
+        shownLine = line;
+        shownLetters = letters;
+        shownAlpha = alpha;
     }
 
     void Dock()
@@ -137,20 +164,7 @@ public class OpeningCutscene : MonoBehaviour
         float bars = Sailing ? 1f : (settle >= 0f ? 1f - settle : 0f);
         Cinema.Bars(bars);
 
-        // racconto: le frasi si susseguono lungo il viaggio
-        if (Sailing && !skipped && lines != null && lines.Length > 0)
-        {
-            float from = 0.05f, to = 0.92f;
-            float span = (to - from) / lines.Length;
-            int index = Mathf.FloorToInt((t - from) / span);
-            if (t >= from && index >= 0 && index < lines.Length)
-            {
-                float inLine = (t - from - index * span) * seconds;          // secondi da quando la frase e' comparsa
-                float lineSeconds = span * seconds;
-                float alpha = Mathf.Clamp01((lineSeconds - inLine) / 0.5f);
-                Cinema.Narration(lines[index], Mathf.FloorToInt(inLine * lettersPerSecond), alpha);
-            }
-        }
+        if (Sailing && !skipped && shownLine >= 0) Cinema.Narration(narrator.Line(shownLine), shownLetters, shownAlpha);
         if (Sailing && !skipped) Cinema.Hint("INVIO  salta", Mathf.Clamp01((clock - titleSeconds) / 0.6f) * 0.9f);
 
         // schermo nero con il titolo, che si apre sul mare

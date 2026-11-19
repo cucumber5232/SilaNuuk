@@ -83,6 +83,23 @@ I testi dei cartelli si trovano in `Tools/ArtGenerator/build_assets.py` (funzion
 | `T` (tenuto) | far scorrere il tempo più in fretta |
 | `M` | cambiare meteo (sereno, neve, pioggia) |
 
+## Suoni e musica
+
+Tutto l'audio è sintetizzato da `Tools/ArtGenerator/gen_audio.py` (file in `Assets/Audio`, sostituibili) ed è tenuto
+volutamente basso e morbido.
+
+- **Scrittura**: ogni lettera che compare nel racconto e nei fumetti degli abitanti fa un "tock" morbido e profondo,
+  con un colpo più basso per la punteggiatura (`TypeSound`).
+- **Azioni** (`Sfx`, `PlayerAudio`): passi sul legno di barca e molo e sulla neve, salto e atterraggio, raccolta,
+  cassonetto, spazzola mentre si pulisce (più grave per valvola e pala), strattoni alla rete, fusto che rotola e cade
+  nel cassone, campanelli a lavoro finito, a luogo finito e nel finale, tintinnio delle scintille.
+- **Sottofondi** (`Ambience`): vento, pioggia che segue il meteo, mare al porto e sulla costa, motore della barca
+  nella cutscene, crepitio del rogo quando ci si avvicina.
+- **Musica** (`MusicDirector`): una frase calma in quattro strati sempre a tempo. All'inizio solo un bordone spoglio e
+  ovattato; con la pulizia totale entrano gli accordi, poi l'arpeggio, infine la melodia, e il suono si apre.
+
+I volumi si regolano sull'oggetto **Game** (`Sfx`, `TypeSound`, `Ambience`) e sul figlio **Music** (`MusicDirector`).
+
 ## Giorno, notte e meteo
 
 L'ora avanza da sola (un giorno dura 4 minuti, regolabile): cambiano il cielo, la luce, i colori degli sfondi;
@@ -117,7 +134,8 @@ Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 | `Assets/Editor` | `SceneBuilder` (monta la scena e imposta l'importazione pixel art) e `LevelData` (disposizione del mondo, generato) |
 | `Assets/Scenes` | `Nuuk`: l'intero mondo in una scena |
 | `Assets/Settings` | Impostazioni URP 2D |
-| `Tools/ArtGenerator` | Script Python (Pillow, NumPy, SciPy) che generano tutti gli sprite e `LevelData.cs` |
+| `Assets/Audio` | Suoni, sottofondi e i quattro strati della musica |
+| `Tools/ArtGenerator` | Script Python (Pillow, NumPy, SciPy) che generano tutti gli sprite, `LevelData.cs` e l'audio |
 
 ### Script
 
@@ -132,6 +150,8 @@ Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 | `WorldMood` | da grigio a colorato: saturazione, esposizione, smog e tendenza del meteo seguono la pulizia totale |
 | `DayNightCycle`, `WeatherSystem` | ciclo giorno/notte, meteo, particelle che urtano terreno, tetti e oggetti |
 | `NpcWalker` | abitanti che passeggiano e parlano |
+| `TypeSound`, `Sfx`, `PlayerAudio`, `Ambience`, `MusicDirector` | suono delle lettere, suoni delle azioni, passi, sottofondi, musica a strati |
+| `Narrator` | ritmo con cui le frasi si scrivono lettera per lettera |
 | `OpeningCutscene`, `EndingCutscene`, `Cinema` | cutscene iniziale (viaggio in barca), finale (notte e aurora), bande nere e testo del narratore |
 | `DogCompanion` | il cane che segue le orme del padrone |
 | `CameraFollow2D`, `ParallaxLayer`, `LightFlicker2D`, `BlobShadow`, `SparkleFx`, `ControlsHint`, `Hud` | camera, sfondi, luci, ombre, scintille, testi |
@@ -150,4 +170,5 @@ Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 cd Tools/ArtGenerator
 pip install pillow numpy scipy
 python build_assets.py ../..
+python gen_audio.py ../.. all
 ```

@@ -88,6 +88,7 @@ public class CleanupManager : MonoBehaviour
             Credit(origins[i]);
         }
         flash = 1f;
+        Sfx.Done(0.7f);
         Sparkle(at, Mathf.Clamp(origins.Count + 2, 3, 8), 0.45f);
         CheckCompleted();
     }
@@ -101,6 +102,7 @@ public class CleanupManager : MonoBehaviour
             Credit(at.x);
         }
         flash = 1f;
+        Sfx.Done(1f);
         Sparkle(at, 7, 0.55f);
         CheckCompleted();
     }
@@ -116,6 +118,7 @@ public class CleanupManager : MonoBehaviour
             {
                 toast = zones.zones[i].doneText;
                 toastStart = Time.time;
+                Sfx.Zone();
             }
         }
     }
@@ -124,6 +127,7 @@ public class CleanupManager : MonoBehaviour
     {
         if (completedAt >= 0f || Total <= 0 || Done < Total) return;
         completedAt = Time.time;
+        Sfx.Finale();
         if (weather != null)
         {
             weather.autoChange = false;      // a mondo pulito il cielo resta sereno
@@ -136,6 +140,7 @@ public class CleanupManager : MonoBehaviour
     public void Sparkle(Vector3 at, int count, float spread)
     {
         if (sparkleSprite == null) return;
+        Sfx.Sparkle();
         for (int i = 0; i < count; i++)
         {
             GameObject go = new GameObject("Sparkle");

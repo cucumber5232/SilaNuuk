@@ -50,6 +50,7 @@ public class TrashItem : Interactable
     {
         if (taken || !who.TryPickUp(transform.position.x)) return;
         taken = true;
+        Sfx.Pickup();
         StartCoroutine(IntoTheSack(who.transform));
     }
 

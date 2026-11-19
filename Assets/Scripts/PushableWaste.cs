@@ -40,6 +40,8 @@ public class PushableWaste : Interactable
     void FixedUpdate()
     {
         if (collected) return;
+        Vector2 v = body.linearVelocity;
+        if (Mathf.Abs(v.y) < 0.6f) Sfx.Roll(Mathf.InverseLerp(0.3f, 3.5f, Mathf.Abs(v.x)));
         ScrapSkip skip = ScrapSkip.Nearest(transform.position);
         if (skip == null) return;
         Vector2 d = skip.transform.position - transform.position;
@@ -69,6 +71,7 @@ public class PushableWaste : Interactable
             yield return null;
         }
         skip.Pop();
+        Sfx.BarrelIn();
         if (CleanupManager.Instance != null) CleanupManager.Instance.Cleaned(to + new Vector3(0f, 0.4f, 0f));
         Destroy(gameObject);
     }

@@ -16,8 +16,11 @@ public class EndingCutscene : MonoBehaviour
 
     public string title = "SILA";
     [TextArea] public string[] lines = new string[0];
-    public float lineSeconds = 4.8f;
-    public float lettersPerSecond = 34f;
+    public float lettersPerSecond = 17f;
+    [Tooltip("Secondi in cui ogni frase resta ferma dopo essere stata scritta")]
+    public float holdSeconds = 1.8f;
+    [Tooltip("Il suono delle lettere che compaiono")]
+    public TypeSound typing;
     [Tooltip("Ora della notte a cui il tempo viene fatto correre, per l'aurora")]
     public float nightHour = 23.5f;
     [Tooltip("Di quanto si alza la camera per mostrare il cielo")]
@@ -34,6 +37,10 @@ public class EndingCutscene : MonoBehaviour
     float rise;
     float sparkleTimer;
     float card;
+    Narrator narrator;
+    int shownLine = -1;
+    int shownLetters;
+    float shownAlpha;
     bool heldNight;      // l'orologio e' fermo sulla notte dell'aurora
 
     /// <summary>true da quando il finale e' partito.</summary>
@@ -56,11 +63,13 @@ public class EndingCutscene : MonoBehaviour
                 RunTime(dt);
                 RiseCamera(dt, 1f);
                 Sparkles(dt);
-                bool over = lines == null || clock > lines.Length * lineSeconds + 1.0f;
+                Tell();
+                bool over = narrator == null || clock > narrator.Duration + 1.0f;
                 if (over || (clock > 0.8f && Cinema.SkipPressed()))
                 {
                     phase = Phase.Card;
                     card = 0f;
+                    shownLine = -1;
                 }
                 break;
 
@@ -103,6 +112,7 @@ public class EndingCutscene : MonoBehaviour
     {
         phase = Phase.Story;
         clock = 0f;
+        narrator = new Narrator(lines, lettersPerSecond, holdSeconds);
         Cinema.Active = true;
         if (player != null) player.inputLocked = true;
         if (cameraFollow != null) baseOffsetY = cameraFollow.offset.y;
@@ -113,6 +123,19 @@ public class EndingCutscene : MonoBehaviour
             hoursLeft = alreadyNight ? 0f : Mathf.Repeat(nightHour - now, 24f);
             hoursPerSecond = Mathf.Max(1.6f, hoursLeft / 9f);
         }
+    }
+
+    /// <summary>Fa avanzare il racconto e suona le lettere appena comparse.</summary>
+    void Tell()
+    {
+        int line, letters;
+        float alpha;
+        if (narrator == null || !narrator.Sample(clock - 0.8f, out line, out letters, out alpha)) { shownLine = -1; return; }
+        if (line != shownLine) shownLetters = 0;
+        if (letters > shownLetters && typing != null) typing.Letters(narrator.Line(line), shownLetters, letters, 1f);
+        shownLine = line;
+        shownLetters = letters;
+        shownAlpha = alpha;
     }
 
     /// <summary>Fa correre le ore fino alla notte.</summary>
@@ -158,15 +181,9 @@ public class EndingCutscene : MonoBehaviour
         Cinema.Bars(bars);
         float s = Hud.Scale;
 
-        if (phase == Phase.Story && lines != null && lines.Length > 0)
+        if (phase == Phase.Story)
         {
-            int index = Mathf.FloorToInt(clock / lineSeconds);
-            if (index >= 0 && index < lines.Length)
-            {
-                float inLine = clock - index * lineSeconds;
-                float alpha = Mathf.Clamp01((lineSeconds - inLine) / 0.5f);
-                Cinema.Narration(lines[index], Mathf.FloorToInt(inLine * lettersPerSecond), alpha);
-            }
+            if (shownLine >= 0 && narrator != null) Cinema.Narration(narrator.Line(shownLine), shownLetters, shownAlpha);
             Cinema.Hint("INVIO  salta", 0.9f * bars);
         }
         else if (phase == Phase.Card)

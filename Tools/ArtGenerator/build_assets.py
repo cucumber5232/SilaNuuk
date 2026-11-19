@@ -15,6 +15,8 @@ for d in ('Backgrounds', 'Player', 'Dog', 'Trash', 'Tiles', 'Props', 'FX', 'Npc'
 os.makedirs(PREV, exist_ok=True)
 
 LIB = {}      # name -> dict(albedo, normal, emit, pivot(px from left, px from bottom))
+CLIPPED = []  # sprites whose drawing touches the canvas edge (by design for fences, snow piles, headlands)
+FIXED = []    # sprites that reached the edge and got their outline completed
 
 
 def crop_to(arrs, alpha):
@@ -26,6 +28,26 @@ def crop_to(arrs, alpha):
 def add(name, albedo, normal=None, emit=None, pivot='bc', crop=True, cut_bottom=0):
     a = albedo.a if isinstance(albedo, Cv) else albedo
     e = emit.a if isinstance(emit, Cv) else emit
+    # a drawing that reaches the top or the sides of its canvas has probably been clipped there (and lost its outline)
+    if not name.startswith(('Backgrounds/', 'Tiles/', 'FX/')):
+        al_ = (a[..., 3] > 0) & (a[..., :3] != np.array(gen_town.OUT, np.uint8)).any(axis=2)     # opaque and not outline
+        touch = [n_ for n_, m_ in (('top', al_[0]), ('left', al_[:, 0]), ('right', al_[:, -1])) if m_.any()]
+        if touch and crop:
+            # the shape reaches the edge, so its dark outline could not be drawn there: give it one more pixel all round
+            a = np.pad(a, ((1, 1), (1, 1), (0, 0)))
+            if normal is not None:
+                normal = np.pad(normal, ((1, 1), (1, 1), (0, 0)))
+            if e is not None:
+                e = np.pad(e, ((1, 1), (1, 1), (0, 0)))
+            solid = a[..., 3] > 0
+            ring = ndi.binary_dilation(solid) & ~solid
+            ring[-1, :] = False                                   # not under the feet: that is where it stands
+            a[ring, :3] = gen_town.OUT; a[ring, 3] = 255
+            if normal is not None:
+                normal[ring] = (128, 128, 255, 255)
+            FIXED.append(name)
+        elif touch:
+            CLIPPED.append((name, touch))
     if e is not None and not (e[..., 3] > 0).any():
         e = None
     off = (0, 0)
@@ -1116,6 +1138,7 @@ if __name__ == '__main__':
     for nme, cam, pl, dg, tod, dirty in shots:
         img = render(W, cam, pl, tod=tod, dog=dg, dirty=dirty)
         Image.fromarray(upscale(img, 2)).save(os.path.join(PREV, nme + '.png'))
+    print('edge check - outline completed:', FIXED, '| still touching (meant to):', CLIPPED)
     json.dump(dict(sprites=len(W.spr), lights=len(W.lights), trash=len(W.trash), clean=len(W.clean), bins=len(W.bins),
                    npcs=len(W.npcs), roofs=len(W.roofs), pushables=len(W.pushables), signs=len(W.signs)), sys.stdout)
     print()

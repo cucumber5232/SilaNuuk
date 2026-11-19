@@ -23,14 +23,23 @@ public static class Cinema
         Hud.Fill(new Rect(0f, Screen.height - h, Screen.width, h), Color.black);
     }
 
-    /// <summary>Frase del narratore nella banda in basso; visible = quanti caratteri sono gia' comparsi.</summary>
+    /// <summary>
+    /// Frase del narratore nella banda in basso; visible = quanti caratteri sono gia' comparsi.
+    /// La frase e' centrata per intero e le lettere la riempiono da sinistra, cosi' il testo non si sposta mentre si scrive.
+    /// </summary>
     public static void Narration(string text, int visible, float alpha)
     {
         if (string.IsNullOrEmpty(text) || alpha <= 0.01f) return;
-        if (visible < text.Length) text = text.Substring(0, Mathf.Max(0, visible));
+        string shown = visible < text.Length ? text.Substring(0, Mathf.Max(0, visible)) : text;
         float s = Hud.Scale;
         Rect r = new Rect(12f * s, Screen.height - BarHeight * s, Screen.width - 24f * s, BarHeight * s);
-        Hud.Text(r, text, Hud.Label(8f, TextAnchor.MiddleCenter, true), new Color(0.95f, 0.97f, 1f, alpha));
+        Color color = new Color(0.95f, 0.97f, 1f, alpha);
+        GUIStyle line = Hud.Label(8f, TextAnchor.MiddleLeft);
+        float width = line.CalcSize(new GUIContent(text)).x;
+        if (width <= r.width)
+            Hud.Text(new Rect((Screen.width - width) * 0.5f, r.y, width + 4f * s, r.height), shown, line, color);
+        else
+            Hud.Text(r, shown, Hud.Label(8f, TextAnchor.MiddleCenter, true), color);      // frase troppo lunga: va a capo
     }
 
     /// <summary>Velo nero su tutto lo schermo.</summary>

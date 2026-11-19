@@ -195,6 +195,49 @@ public static class SceneBuilder
         WorldZones zones = game.AddComponent<WorldZones>();
         OpeningCutscene opening = game.AddComponent<OpeningCutscene>();
         EndingCutscene ending = game.AddComponent<EndingCutscene>();
+        TypeSound typing = game.AddComponent<TypeSound>();
+        typing.clips = LoadClips("tock", 8);
+        typing.lowClips = LoadClips("tock_low", 3);
+
+        // suoni delle azioni, sottofondi e musica (tutti a volume basso: si regolano da questi componenti)
+        Sfx sfx = game.AddComponent<Sfx>();
+        sfx.stepSnow = LoadClips("step_snow", 4);
+        sfx.stepWood = LoadClips("step_wood", 3);
+        sfx.jump = LoadClip("jump");
+        sfx.land = LoadClip("land");
+        sfx.pickup = LoadClips("pickup", 3);
+        sfx.bin = LoadClip("bin");
+        sfx.net = LoadClips("net", 3);
+        sfx.barrelIn = LoadClip("barrel_in");
+        sfx.sign = LoadClip("sign");
+        sfx.workLoop = LoadClip("loop_scrub");
+        sfx.rollLoop = LoadClip("loop_roll");
+        sfx.done = LoadClip("done");
+        sfx.zone = LoadClip("zone");
+        sfx.finale = LoadClip("finale");
+        sfx.sparkle = LoadClips("sparkle", 3);
+
+        Ambience ambience = game.AddComponent<Ambience>();
+        ambience.wind = LoadClip("amb_wind");
+        ambience.rain = LoadClip("amb_rain");
+        ambience.sea = LoadClip("amb_sea");
+        ambience.boat = LoadClip("amb_boat");
+        ambience.weather = weather;
+        ambience.opening = opening;
+        ambience.listener = cam.transform;
+        if (l.zones.Length > 2) ambience.coastFromX = l.zones[2].fromX;
+
+        GameObject musicObject = new GameObject("Music");
+        musicObject.transform.SetParent(game.transform, false);
+        MusicDirector music = musicObject.AddComponent<MusicDirector>();
+        music.drone = LoadClip("music_drone");
+        music.pad = LoadClip("music_pad");
+        music.pluck = LoadClip("music_pluck");
+        music.bells = LoadClip("music_bells");
+        music.cleanup = cleanup;
+
+        PlayerAudio steps = player.AddComponent<PlayerAudio>();
+        steps.controller = controller;
 
         zones.cameraTransform = cam.transform;
         zones.player = player.transform;
@@ -258,6 +301,7 @@ public static class SceneBuilder
         opening.subtitle = l.storySubtitle;
         opening.lines = l.openingLines;
         opening.cameraFollow = follow;
+        opening.typing = typing;
         if (boat != null)
         {
             opening.boat = boat;
@@ -278,6 +322,7 @@ public static class SceneBuilder
         ending.cameraFollow = follow;
         ending.title = l.storyTitle;
         ending.lines = l.endingLines;
+        ending.typing = typing;
 
         ControlsHint hint = new GameObject("Controls Hint").AddComponent<ControlsHint>();
         hint.startDelay = 1.0f;
@@ -977,6 +1022,18 @@ public static class SceneBuilder
             }
             if (data.fx == "drip" || data.fx == "smoke")
                 cleanable.stopParticles = CreateFx(go.transform, data.fx == "smoke", new Vector3(data.fxX, data.fxY, 0f), data.order + 1);
+            // tono del suono di lavoro: valvola e pala sono piu' gravi della spazzola
+            cleanable.workPitch = data.fx == "drip" ? 0.7f : (data.fx == "smoke" ? 0.85f : (data.low ? 0.9f : 1f));
+            if (data.fx == "smoke")
+            {
+                AudioSource crackle = go.AddComponent<AudioSource>();
+                crackle.clip = LoadClip("amb_fire");
+                crackle.loop = true;
+                crackle.playOnAwake = true;
+                crackle.spatialBlend = 0f;
+                crackle.volume = 0f;
+                cleanable.hum = crackle;
+            }
         }
     }
 
@@ -1126,6 +1183,28 @@ public static class SceneBuilder
             if (sprite != null) list.Add(sprite);
         }
         return list.ToArray();
+    }
+
+    /// <summary>Carica i suoni Assets/Audio/&lt;name&gt;_0.wav, _1.wav... (generati da Tools/ArtGenerator/gen_audio.py).</summary>
+    static AudioClip[] LoadClips(string name, int count)
+    {
+        List<AudioClip> list = new List<AudioClip>();
+        for (int i = 0; i < count; i++)
+        {
+            string path = "Assets/Audio/" + name + "_" + i + ".wav";
+            AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip != null) list.Add(clip);
+            else Debug.LogWarning("Sila: suono mancante: " + path);
+        }
+        return list.ToArray();
+    }
+
+    static AudioClip LoadClip(string name)
+    {
+        string path = "Assets/Audio/" + name + ".wav";
+        AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        if (clip == null) Debug.LogWarning("Sila: suono mancante: " + path);
+        return clip;
     }
 
     static PhysicsMaterial2D GetOrCreateNoFriction()

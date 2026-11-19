@@ -1133,10 +1133,10 @@ def bollard():
 
 def boat():
     """The fisherman's boat. Returns sprite and the y (px from the top) of the deck he stands on."""
-    W, H = 176, 100
+    W, H = 176, 126
     sp = Sprite(W, H); c = sp.c
     yy, xx = np.mgrid[0:H, 0:W]
-    deck = 58
+    deck = 84          # leaves room above for the whole mast, the flag and the rigging
     hull = m_poly(W, H, [(6, deck), (150, deck), (172, deck - 12), (162, deck + 24), (152, deck + 40), (16, deck + 40), (8, deck + 24)])
     red = ramp('#7a2430', '#b23a3c', '#d6604c')
     c.paint(hull, red[1]); c.paint(hull & (yy > deck + 22), red[0])

@@ -237,7 +237,7 @@ public static class LevelData
         new Art("Props/barrel_red", 0.5f, 0f, true, false),
         new Art("Props/barrel_rust", 0.5f, 0f, true, false),
         new Art("Props/bin", 0.5f, 0f, true, false),
-        new Art("Props/boat", 0f, 0.3696f, true, true),
+        new Art("Props/boat", 0f, 0.2881f, true, true),
         new Art("Props/bollard", 0.5f, 0f, true, false),
         new Art("Props/container_blue", 0.5f, 0f, true, false),
         new Art("Props/container_red", 0.5f, 0f, true, false),

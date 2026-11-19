@@ -11,6 +11,7 @@ public class InfoSign : MonoBehaviour
     public float distance = 1.5f;
 
     float shown;
+    bool wasNear;
 
     void Update()
     {
@@ -20,6 +21,8 @@ public class InfoSign : MonoBehaviour
             Vector3 d = player.position - transform.position;
             near = Mathf.Abs(d.x) < distance && Mathf.Abs(d.y) < 2.2f;
         }
+        if (near && !wasNear && !Cinema.Active) Sfx.Sign();
+        wasNear = near;
         shown = Mathf.MoveTowards(shown, near ? 1f : 0f, Time.deltaTime * 4f);
     }
 

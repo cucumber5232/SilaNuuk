@@ -29,6 +29,7 @@ public class TrashBin : Interactable
         List<float> origins = who.Empty();
         if (origins.Count == 0) return;
         pop = 1f;
+        Sfx.Bin();
         if (CleanupManager.Instance != null) CleanupManager.Instance.Dispose(origins, transform.position + new Vector3(0f, 1.0f, 0f));
     }
 

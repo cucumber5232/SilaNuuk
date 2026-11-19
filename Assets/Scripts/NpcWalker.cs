@@ -26,12 +26,18 @@ public class NpcWalker : MonoBehaviour
     [TextArea] public string[] lines;
     public float talkDistance = 2.1f;
     public float bubbleHeight = 1.75f;
+    [Tooltip("Lettere al secondo con cui la frase si scrive nel fumetto")]
+    public float lettersPerSecond = 24f;
 
     int direction = 1;
     float pause;
     float clock;
     float bubble;
     Sprite[] current;
+    string spoken = "";          // la frase che sta dicendo
+    float[] schedule = new float[0];
+    float speakClock;
+    int spokenLetters;
 
     void Start()
     {
@@ -85,6 +91,34 @@ public class NpcWalker : MonoBehaviour
             visual.localScale = s;
         }
         bubble = Mathf.MoveTowards(bubble, near ? 1f : 0f, dt * 5f);
+        Speak(near, dt);
+    }
+
+    /// <summary>Sceglie la frase in base alla pulizia del luogo e la scrive lettera per lettera, con il suo suono.</summary>
+    void Speak(bool near, float dt)
+    {
+        if (lines == null || lines.Length == 0) return;
+        if (!near)
+        {
+            if (bubble <= 0.01f) { spoken = ""; spokenLetters = 0; }      // la prossima volta ricomincia da capo
+            return;
+        }
+        float progress = CleanupManager.Instance != null ? CleanupManager.Instance.ZoneProgress(transform.position.x) : 0f;
+        int index = progress >= 0.999f ? 2 : (progress >= 0.4f ? 1 : 0);
+        string text = lines[Mathf.Min(index, lines.Length - 1)] ?? "";
+        if (text != spoken)
+        {
+            spoken = text;
+            float typed;
+            schedule = Narrator.Schedule(text, lettersPerSecond, out typed);
+            speakClock = 0f;
+            spokenLetters = 0;
+        }
+        speakClock += dt;
+        int letters = Narrator.Visible(schedule, speakClock);
+        if (letters > spokenLetters && TypeSound.Instance != null && !Cinema.Active)
+            TypeSound.Instance.Letters(spoken, spokenLetters, letters, 0.7f);
+        spokenLetters = letters;
     }
 
     void OnGUI()
@@ -93,9 +127,8 @@ public class NpcWalker : MonoBehaviour
         Vector2 at;
         if (!Hud.WorldToGui(transform.position + Vector3.up * bubbleHeight, out at)) return;
 
-        float progress = CleanupManager.Instance != null ? CleanupManager.Instance.ZoneProgress(transform.position.x) : 0f;
-        int index = progress >= 0.999f ? 2 : (progress >= 0.4f ? 1 : 0);
-        string text = lines[Mathf.Min(index, lines.Length - 1)];
+        if (string.IsNullOrEmpty(spoken)) return;
+        string text = spoken;
 
         float s = Hud.Scale;
         GUIStyle style = Hud.Label(6f, TextAnchor.MiddleCenter, true);
@@ -108,7 +141,9 @@ public class NpcWalker : MonoBehaviour
         Hud.Fill(new Rect(at.x - 1f * s, box.yMax + 2f * s, 2f * s, 1f * s), paper);
         Color old = GUI.color;
         GUI.color = new Color(0.10f, 0.11f, 0.22f, bubble);
-        GUI.Label(new Rect(box.x + 4f * s, box.y + 3f * s, w - 8f * s, h - 6f * s), text, style);
+        // il fumetto ha gia' la misura della frase intera: le lettere lo riempiono una alla volta
+        style.alignment = TextAnchor.UpperLeft;
+        GUI.Label(new Rect(box.x + 4f * s, box.y + 3f * s, w - 8f * s, h - 6f * s), text.Substring(0, Mathf.Min(spokenLetters, text.Length)), style);
         GUI.color = old;
     }
 }
