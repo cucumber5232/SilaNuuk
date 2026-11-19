@@ -106,6 +106,8 @@ public static class LevelData
     public class Level
     {
         public string key, scene, doneText;
+        public string storyTitle, storySubtitle;
+        public string[] openingLines, endingLines;      // frasi della cutscene iniziale e del finale
         public Vector2 cameraStart, playerStart, dogStart;
         public float minX, maxX, wallLeft, wallRight, startHour;
         public int startWeather;            // 0 sereno, 1 neve, 2 pioggia
@@ -304,6 +306,25 @@ public static class LevelData
         Level l = new Level();
         l.key = "nuuk"; l.scene = "Nuuk";
         l.doneText = "Nuuk è di nuovo pulita.\nQujanaq! (grazie)";
+        l.storyTitle = "SILA"; l.storySubtitle = "Nuuk  ·  Groenlandia";
+        l.openingLines = new string[]
+        {
+            "Malik ha pescato in questi fiordi per tutta la vita.",
+            "Poi è andato a sud, con il suo cane Nanoq. Sono passati anni.",
+            "Oggi torna a casa: Nuuk.",
+            "Ma l'acqua non è più quella che ricordava.",
+            "In groenlandese «sila» è il tempo, l'aria, il mondo intero. Ed è anche il giudizio.",
+            "Quando la gente perde il giudizio, il tempo si guasta.",
+            "Malik non sa aggiustare il mondo. Ma sa da dove cominciare.",
+        };
+        l.endingLines = new string[]
+        {
+            "L'ultimo sacco è nel cassonetto. L'ultima macchia è sparita.",
+            "Il porto, le strade, la costa: Nuuk è di nuovo pulita.",
+            "Malik non ha aggiustato il mondo. Ha cominciato da casa sua.",
+            "E quando la gente ritrova il giudizio, anche il tempo torna buono.",
+            "Sila è serena. Qujanaq, Malik. Qujanaq, Nanoq.",
+        };
         l.zones = new Zone[]
         {
             new Zone("Il porto", "Capitolo 1  ·  Il porto", "L'arrivo a Nuuk: tutto è grigio e sporco.", "Il porto è pulito!", -100f, 59.5f),
@@ -314,7 +335,7 @@ public static class LevelData
         l.minX = 0f; l.maxX = 184f; l.wallLeft = 5.3f; l.wallRight = 184f; l.startHour = 7.5f; l.startWeather = 2;
         l.ground = new Rect[] { new Rect(9f, -6f, 201f, 6f) };
         l.boat = new Boat();
-        l.boat.sprite = "Props/boat"; l.boat.x = 3.3f; l.boat.y = 0.25f; l.boat.fromX = -7.5f; l.boat.seconds = 7f;
+        l.boat.sprite = "Props/boat"; l.boat.x = 3.3f; l.boat.y = 0.25f; l.boat.fromX = -52f; l.boat.seconds = 31f;
         l.boat.playerOffsetX = 3.2f; l.boat.dogOffsetX = 2.3f;
         l.boat.colW = 5.6f; l.boat.colH = 0.3f; l.boat.colX = 3f; l.boat.colY = -0.15f;
         l.boat.roof = new Vector2[] { new Vector2(0.2f, 0f), new Vector2(0.6f, 0f), new Vector2(0.6f, 1.0625f), new Vector2(2.06f, 1.0625f), new Vector2(2.06f, 0f), new Vector2(5.4f, 0f) };
@@ -341,9 +362,9 @@ public static class LevelData
             new Item("Backgrounds/fjord", "Backdrop", 19.33f, 2.4312f, -85, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Backgrounds/fjord", "Backdrop", 59.33f, 2.4312f, -85, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Backgrounds/icebergs_far", "Backdrop", 21.33f, 2.15f, -84, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Backgrounds/fjord_debris", "Pollution", -1.5f, 2.3375f, -83, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Backgrounds/fjord_debris", "Pollution", 18.5f, 2.3375f, -83, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Backgrounds/fjord_debris", "Pollution", 38.5f, 2.3375f, -83, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Backgrounds/fjord_debris", "Pollution", -11.23f, 2.3375f, -83, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Backgrounds/fjord_debris", "Pollution", 8.77f, 2.3375f, -83, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Backgrounds/fjord_debris", "Pollution", 28.77f, 2.3375f, -83, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Backgrounds/harbor_far", "Backdrop", -1.5f, 0.4312f, -80, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false, 0),
             new Item("Backgrounds/harbor_far_lights", "NightGlow", -1.5f, 0.4312f, -79, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false, 0),
             new Item("Backgrounds/harbor_far", "Backdrop", 18.5f, 0.4312f, -80, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false, 0),
@@ -369,14 +390,47 @@ public static class LevelData
             new Item("Backgrounds/icebergs_near", "Backdrop", 37.95f, 1.1187f, -82, false, false, 0.8f, 0.92f, 1f, 0f, 0f, 0f, 0f, false, 2),
             new Item("Props/headland", "Headlands", 59.5f, 0f, -25, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Props/headland", "Headlands", 125.5f, 0f, -25, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Tiles/water_chunk", "Ground", -23f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Tiles/water_front", "Water", -23f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Tiles/water_chunk", "Ground", -15f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Tiles/water_front", "Water", -15f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Tiles/water_chunk", "Ground", -7f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
-            new Item("Tiles/water_front", "Water", -7f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Tiles/water_chunk", "Ground", 1f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Tiles/water_front", "Water", 1f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -7f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -7f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -15f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -15f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -23f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -23f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -31f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -31f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -39f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -39f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -47f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -47f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -55f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -55f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -63f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -63f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -71f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -71f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -79f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -79f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_chunk", "Ground", -87f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Tiles/water_front", "Water", -87f, -0.75f, 3, false, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/bottle", "SeaTrash", -44f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/bag", "SeaTrash", -40.5f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/can", "SeaTrash", -36.2f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/drum", "SeaTrash", -31f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/net", "SeaTrash", -27.4f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/bottle", "SeaTrash", -23.6f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/tire", "SeaTrash", -19.8f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/bag", "SeaTrash", -15.5f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/can", "SeaTrash", -12f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/drum", "SeaTrash", -8.4f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/bottle", "SeaTrash", -4.6f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/net", "SeaTrash", -1.2f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Trash/can", "SeaTrash", 1.8f, -0.98f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Props/oil", "SeaTrash", -38f, -0.8f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Props/oil", "SeaTrash", -25f, -0.8f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Props/oil", "SeaTrash", -10.5f, -0.8f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
+            new Item("Props/oil", "SeaTrash", 0.4f, -0.8f, 2, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Tiles/pier_chunk_0", "Ground", 9f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Tiles/pier_chunk_1", "Ground", 17f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
             new Item("Tiles/pier_chunk_0", "Ground", 25f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false, -1),
@@ -671,6 +725,7 @@ public static class LevelData
         };
         l.roofs = new Roof[]
         {
+            new Roof(true, new Vector2[] { new Vector2(-97f, -0.86f), new Vector2(9f, -0.86f) }),
             new Roof(false, new Vector2[] { new Vector2(37.3687f, 0f), new Vector2(37.3687f, 1.875f), new Vector2(37.9f, 2.6562f), new Vector2(37.9312f, 2.875f), new Vector2(38.525f, 2.9062f), new Vector2(38.5562f, 3.125f), new Vector2(38.8062f, 3.125f), new Vector2(38.8375f, 2.9062f), new Vector2(40.8375f, 2.9062f), new Vector2(40.9f, 2.6562f), new Vector2(41.4312f, 1.875f), new Vector2(41.4312f, 0f) }),
             new Roof(false, new Vector2[] { new Vector2(50.85f, 0f), new Vector2(50.85f, 2f), new Vector2(52.5688f, 3.4688f), new Vector2(52.8188f, 3.25f), new Vector2(52.9125f, 3.25f), new Vector2(53.1313f, 3f), new Vector2(53.1938f, 3.25f), new Vector2(53.4438f, 3.25f), new Vector2(53.475f, 2.75f), new Vector2(54.35f, 2.0312f), new Vector2(54.35f, 0f) }),
             new Roof(true, new Vector2[] { new Vector2(18.0406f, 0f), new Vector2(18.0406f, 0.7188f), new Vector2(18.2281f, 0.9062f), new Vector2(18.6031f, 0.9062f), new Vector2(18.7594f, 0.8125f), new Vector2(18.7594f, 0f) }),

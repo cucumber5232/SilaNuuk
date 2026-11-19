@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 /// (porto, citta', costa) senza cambi di scena. Imposta l'importazione pixel art (32 px per unita', filtro Point,
 /// normal map), crea sfondi in parallasse divisi per luogo, terreno, piattaforme, luci 2D, camera, meteo che si ferma
 /// su tetti e oggetti, rifiuti, cassonetti, cose da pulire e riparare, fusti da spingere, cartelli, abitanti,
-/// il pescatore con il suo cane e la barca con cui arriva.
+/// il pescatore con il suo cane, la barca con cui arriva, la cutscene iniziale e il finale.
 /// Parte da sola la prima volta che il progetto viene aperto; poi dal menu Sila > Ricostruisci il mondo di Nuuk.
 /// </summary>
 [InitializeOnLoad]
@@ -193,7 +193,8 @@ public static class SceneBuilder
         CleanupManager cleanup = game.AddComponent<CleanupManager>();
         WorldMood mood = game.AddComponent<WorldMood>();
         WorldZones zones = game.AddComponent<WorldZones>();
-        LevelIntro intro = game.AddComponent<LevelIntro>();
+        OpeningCutscene opening = game.AddComponent<OpeningCutscene>();
+        EndingCutscene ending = game.AddComponent<EndingCutscene>();
 
         zones.cameraTransform = cam.transform;
         zones.player = player.transform;
@@ -243,7 +244,6 @@ public static class SceneBuilder
         cleanup.pollution = pollutionRenderers.ToArray();
         cleanup.zones = zones;
         cleanup.worldName = l.scene;
-        cleanup.completedText = l.doneText;
         cleanup.sparkleSprite = LoadSprite("FX/sparkle");
         cleanup.sparkleMaterial = unlitMaterial;
 
@@ -253,24 +253,34 @@ public static class SceneBuilder
         mood.postProcessing = postProcessing;
         mood.smog = smog;
 
-        intro.title = "";       // i titoli dei luoghi li mostra WorldZones
-        intro.subtitle = "";
+        // cutscene iniziale (l'arrivo in barca) e finale
+        opening.title = l.storyTitle;
+        opening.subtitle = l.storySubtitle;
+        opening.lines = l.openingLines;
+        opening.cameraFollow = follow;
         if (boat != null)
         {
-            intro.boat = boat;
-            intro.boatVisual = boatVisual;
-            intro.fromX = l.boat.fromX;
-            intro.toX = l.boat.x;
-            intro.seconds = l.boat.seconds;
-            intro.player = controller;
-            intro.playerBody = player.GetComponent<Rigidbody2D>();
-            intro.dog = dog;
-            intro.playerOffsetX = l.boat.playerOffsetX;
-            intro.dogOffsetX = l.boat.dogOffsetX;
+            opening.boat = boat;
+            opening.boatVisual = boatVisual;
+            opening.fromX = l.boat.fromX;
+            opening.toX = l.boat.x;
+            opening.seconds = l.boat.seconds;
+            opening.player = controller;
+            opening.playerBody = player.GetComponent<Rigidbody2D>();
+            opening.dog = dog;
+            opening.playerOffsetX = l.boat.playerOffsetX;
+            opening.dogOffsetX = l.boat.dogOffsetX;
+            opening.seaMinX = l.boat.fromX - 40f;
         }
+        ending.cleanup = cleanup;
+        ending.cycle = cycle;
+        ending.player = controller;
+        ending.cameraFollow = follow;
+        ending.title = l.storyTitle;
+        ending.lines = l.endingLines;
 
         ControlsHint hint = new GameObject("Controls Hint").AddComponent<ControlsHint>();
-        hint.startDelay = boat != null ? l.boat.seconds : 1.5f;
+        hint.startDelay = 1.0f;
 
         EditorSceneManager.SaveScene(scene, ScenePath(l));
     }
@@ -632,6 +642,7 @@ public static class SceneBuilder
                 case "Backdrop": tintedBackdrop.Add(renderer); break;
                 case "Water": tintedBackdrop.Add(renderer); break;
                 case "Pollution": tintedBackdrop.Add(renderer); pollutionRenderers.Add(renderer); break;
+                case "SeaTrash": pollutionRenderers.Add(renderer); break;      // rifiuti alla deriva: svaniscono pulendo
                 case "NightGlow": nightSprites.Add(renderer); break;
                 case "Clouds": cloudRenderers.Add(renderer); break;
                 case "SkyDusk": skyDusk = renderer; break;

@@ -246,6 +246,7 @@ class Level:
         self.spr, self.lights, self.trash, self.bins, self.clean, self.npcs, self.roofs, self.ground = [], [], [], [], [], [], [], []
         self.aurora, self.zones, self.pushables, self.skips, self.signs = [], [], [], [], []
         self.boat = None
+        self.story = dict(title='', subtitle='', opening=[], ending=[])
 
 
 LEVELS = []
@@ -356,7 +357,7 @@ def common_backdrops():
     for k in (-40.0, 0.0, 40.0):
         backdrop('Backgrounds/fjord', mid, k, scr_y(HOR), -85, 0.86, 0.94)
     backdrop('Backgrounds/icebergs_far', mid, 2.0, scr_y(HOR + 9), -84, 0.86, 0.94)
-    tiles('fjord_debris', HOR + 3, -83, 0.86, 0.94, CUR.bounds[0] + 7.5, CUR.bounds[1] - 7.5, group='Pollution', lights=False)
+    tiles('fjord_debris', HOR + 3, -83, 0.86, 0.94, SAIL_FROM - 10.0, CUR.bounds[1] - 7.5, group='Pollution', lights=False)
     CUR.aurora = [dict(x=xx_, y=11.0, color=(0.35, 1.0, 0.75), intensity=0.38, inner=4.0, outer=17.0)
                   for xx_ in np.arange(CUR.bounds[0] + 8, CUR.bounds[1], 22.0)]
 
@@ -485,6 +486,7 @@ def headland_at(x):
     S('Props/headland', x, 0.0, -25, group='Headlands')
 
 
+SAIL_FROM = -52.0             # where the boat is when the opening cutscene begins (open sea, far left of the harbour)
 PORTO, CITTA, COSTA = 0.0, 60.0, 126.0
 END = 184.0
 B1, B2 = 59.5, 125.5          # where one place hands over to the next (hidden behind a headland)
@@ -506,16 +508,41 @@ headland_at(B1)
 headland_at(B2)
 
 # ground: open sea under the boat, the wooden quay, then land all the way to the end of the coast
-for xw in (-23.0, -15.0, -7.0, 1.0):
-    S('Tiles/water_chunk', xw, 0.0, 0, group='Ground')
-    S('Tiles/water_front', xw, -0.75, 3, lit=False, group='Water')
+for xw in np.arange(1.0, SAIL_FROM - 40.0, -8.0):
+    S('Tiles/water_chunk', float(xw), 0.0, 0, group='Ground')
+    S('Tiles/water_front', float(xw), -0.75, 3, lit=False, group='Water')
+# what the fisherman sees on the way in: rubbish and oil drifting on the water (it fades as the world gets cleaner)
+for k, xw in (('bottle', -44.0), ('bag', -40.5), ('can', -36.2), ('drum', -31.0), ('net', -27.4), ('bottle', -23.6), ('tire', -19.8),
+              ('bag', -15.5), ('can', -12.0), ('drum', -8.4), ('bottle', -4.6), ('net', -1.2), ('can', 1.8)):
+    S('Trash/' + k, xw, -0.98, 2, group='SeaTrash')
+for xw in (-38.0, -25.0, -10.5, 0.4):
+    S('Props/oil', xw, -0.80, 2, group='SeaTrash')
+W.roofs.append(dict(lane=True, pts=[(SAIL_FROM - 45.0, -0.86), (9.0, -0.86)]))       # rain and snow land on the sea too
 for i, xw in enumerate((9.0, 17.0, 25.0)):
     S(f'Tiles/pier_chunk_{i % 2}', xw, 0.0, 0, group='Ground')
 ground(33.0, END + 24.0)
 W.ground = [(9.0, END + 26.0, 0.0)]
-W.boat = dict(sprite='Props/boat', x=BOAT_X, y=0.25, from_x=-7.5, col=(5.6, 0.3, 3.0, -0.15),
+W.boat = dict(sprite='Props/boat', x=BOAT_X, y=0.25, from_x=SAIL_FROM, col=(5.6, 0.3, 3.0, -0.15),
               roof=[(0.2, 0.0), (0.6, 0.0), (0.6, 34 / PPU), (2.06, 34 / PPU), (2.06, 0.0), (5.4, 0.0)],
-              player_dx=W.player[0] - BOAT_X, dog_dx=W.dog[0] - BOAT_X, seconds=7.0)
+              player_dx=W.player[0] - BOAT_X, dog_dx=W.dog[0] - BOAT_X, seconds=31.0)
+W.story = dict(
+    title='SILA', subtitle='Nuuk  ·  Groenlandia',
+    opening=[
+        "Malik ha pescato in questi fiordi per tutta la vita.",
+        "Poi è andato a sud, con il suo cane Nanoq. Sono passati anni.",
+        "Oggi torna a casa: Nuuk.",
+        "Ma l'acqua non è più quella che ricordava.",
+        "In groenlandese «sila» è il tempo, l'aria, il mondo intero. Ed è anche il giudizio.",
+        "Quando la gente perde il giudizio, il tempo si guasta.",
+        "Malik non sa aggiustare il mondo. Ma sa da dove cominciare.",
+    ],
+    ending=[
+        "L'ultimo sacco è nel cassonetto. L'ultima macchia è sparita.",
+        "Il porto, le strade, la costa: Nuuk è di nuovo pulita.",
+        "Malik non ha aggiustato il mondo. Ha cominciato da casa sua.",
+        "E quando la gente ritrova il giudizio, anche il tempo torna buono.",
+        "Sila è serena. Qujanaq, Malik. Qujanaq, Nanoq.",
+    ])
 
 # ======================================================================= 1. the harbour
 OX = PORTO
@@ -676,7 +703,7 @@ TOD = {
 }
 
 
-def render(lv, cam=None, player=None, view=(480, 270), bloom=True, tod='day', dog=None, dirty=1.0):
+def render(lv, cam=None, player=None, view=(480, 270), bloom=True, tod='day', dog=None, dirty=1.0, boat_x=None):
     """dirty: 1 = level as found (rubbish, stains, grey mood), 0 = cleaned up."""
     T = TOD[tod]
     cam = cam or lv.cam0
@@ -710,7 +737,7 @@ def render(lv, cam=None, player=None, view=(480, 270), bloom=True, tod='day', do
         extra(f"Npc/{n_['style']}_idle_0", n_['x'], n_['y'] - 2 / PPU, 8)
         extra('FX/blob_shadow', n_['x'], n_['y'], 5, lit=False)
     if lv.boat:
-        extra(lv.boat['sprite'], lv.boat['x'], lv.boat['y'], 1)
+        extra(lv.boat['sprite'], lv.boat['x'] if boat_x is None else boat_x, lv.boat['y'], 1)
     if player is not None:
         extra(player[0], player[1], player[2] - 2 / PPU, 10, flip=player[3] if len(player) > 3 else False)
         extra('FX/blob_shadow', player[1], player[4] if len(player) > 4 else player[2], 5, lit=False)
@@ -951,6 +978,8 @@ def emit_cs(path):
     public class Level
     {
         public string key, scene, doneText;
+        public string storyTitle, storySubtitle;
+        public string[] openingLines, endingLines;      // frasi della cutscene iniziale e del finale
         public Vector2 cameraStart, playerStart, dogStart;
         public float minX, maxX, wallLeft, wallRight, startHour;
         public int startWeather;            // 0 sereno, 1 neve, 2 pioggia
@@ -979,6 +1008,13 @@ def emit_cs(path):
         A('        Level l = new Level();')
         A('        l.key = %s; l.scene = %s;' % (q(lv.key), q(lv.scene)))
         A('        l.doneText = %s;' % q(lv.done))
+        A('        l.storyTitle = %s; l.storySubtitle = %s;' % (q(lv.story['title']), q(lv.story['subtitle'])))
+        for nm, key in (('openingLines', 'opening'), ('endingLines', 'ending')):
+            A('        l.%s = new string[]' % nm)
+            A('        {')
+            for ln in lv.story[key]:
+                A('            %s,' % q(ln))
+            A('        };')
         A('        l.zones = new Zone[]')
         A('        {')
         for z in lv.zones:
@@ -1071,6 +1107,12 @@ if __name__ == '__main__':
         ('G_costa_pulita', (166.0, 2.9), ('Player/idle_0', 166.0, 0.0), ('Dog/idle_0', 164.6, 0.0), 'day', 0.0),
         ('H_passaggio_1b', (65.5, 2.9), ('Player/run_2', 65.0, 0.0), ('Dog/run_1', 63.6, 0.0), 'day', 0.6),
     ]
+    sea = render(W, (-30.0, 2.9), ('Player/idle_0', -33.2 + 3.2, 0.25), tod='day', dog=('Dog/idle_0', -33.2 + 2.3, 0.25), dirty=1.0,
+                 boat_x=-33.2)
+    Image.fromarray(upscale(sea, 2)).save(os.path.join(PREV, '0_in_mare.png'))
+    sea2 = render(W, (-2.0, 2.9), ('Player/idle_0', -6.0 + 3.2, 0.25), tod='day', dog=('Dog/idle_0', -6.0 + 2.3, 0.25), dirty=1.0,
+                  boat_x=-6.0)
+    Image.fromarray(upscale(sea2, 2)).save(os.path.join(PREV, '0_in_arrivo.png'))
     for nme, cam, pl, dg, tod, dirty in shots:
         img = render(W, cam, pl, tod=tod, dog=dg, dirty=dirty)
         Image.fromarray(upscale(img, 2)).save(os.path.join(PREV, nme + '.png'))

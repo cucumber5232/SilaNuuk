@@ -7,14 +7,18 @@ public class ControlsHint : MonoBehaviour
 {
     [TextArea] public string line1 = "A / D  muovi      SPAZIO  salta      SHIFT  sprint      W / S  guarda";
     [TextArea] public string line2 = "E  raccogli, butta, tira      tieni premuto E  per pulire e riparare      spingi i fusti nel cassone      T  tempo      M  meteo";
-    [Tooltip("Secondi dopo l'inizio del livello in cui i comandi compaiono")]
+    [Tooltip("Secondi di attesa, da quando il gioco lascia i comandi al giocatore")]
     public float startDelay = 0f;
     public float showSeconds = 14f;
     public float fadeSeconds = 1.5f;
 
+    float since = -1f;
+
     void OnGUI()
     {
-        float t = Time.timeSinceLevelLoad - startDelay;
+        if (Cinema.Active) return;
+        if (since < 0f) since = Time.time;
+        float t = Time.time - since - startDelay;
         if (t < 0f || t > showSeconds + fadeSeconds) return;
         float alpha = Mathf.Clamp01(t / 0.4f) * (t < showSeconds ? 1f : 1f - (t - showSeconds) / fadeSeconds);
         float s = Hud.Scale;

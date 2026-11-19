@@ -6,6 +6,19 @@ imbrattati, chiazze di olio, perdite di carburante, scarti di miniera. Camminand
 e più pulisce più tornano i colori, la luce e il bel tempo. Lungo la strada, cartelli con fatti reali sulla Groenlandia.
 Progetto universitario realizzato con **Unity 6.3 LTS (6000.3.11f1)** e URP 2D.
 
+## La storia
+
+**Cutscene iniziale.** Schermo nero con il titolo, poi la barca di Malik e del suo cane Nanoq attraversa il fiordo
+tra rifiuti e chiazze di olio alla deriva, mentre il narratore racconta chi è e perché torna a Nuuk. *Sila*, in
+groenlandese, è il tempo, l'aria, il mondo, e anche il giudizio: quando la gente lo perde, il tempo si guasta.
+`Invio` o `Spazio` saltano all'attracco.
+
+**Finale.** Quando tutto è pulito i comandi si fermano, il cielo si apre, le ore corrono fino alla notte e sopra Nuuk
+compare l'aurora mentre il narratore chiude la storia. Poi il cartello *Fine* con il riepilogo: `Invio` ricomincia dal
+porto, `Esc` lascia passeggiare nella città pulita.
+
+I testi sono in `Tools/ArtGenerator/build_assets.py` (`W.story`).
+
 ## Un solo mondo, tre luoghi
 
 Non ci sono livelli separati né cambi di scena: si cammina sempre in avanti e si passa da un luogo all'altro.
@@ -65,7 +78,8 @@ I testi dei cartelli si trovano in `Tools/ArtGenerator/build_assets.py` (funzion
 | `E` | raccogliere, svuotare il sacco, tirare la rete |
 | `E` (tenuto) | pulire, chiudere la valvola, spegnere il rogo, bonificare |
 | `W` | guardare in alto da fermi |
-| `Invio` | ricominciare, quando tutto è pulito |
+| `Invio` / `Spazio` | saltare la cutscene |
+| `Invio` / `Esc` | al cartello *Fine*: ricominciare / restare a passeggiare |
 | `T` (tenuto) | far scorrere il tempo più in fretta |
 | `M` | cambiare meteo (sereno, neve, pioggia) |
 
@@ -118,7 +132,7 @@ Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 | `WorldMood` | da grigio a colorato: saturazione, esposizione, smog e tendenza del meteo seguono la pulizia totale |
 | `DayNightCycle`, `WeatherSystem` | ciclo giorno/notte, meteo, particelle che urtano terreno, tetti e oggetti |
 | `NpcWalker` | abitanti che passeggiano e parlano |
-| `LevelIntro` | arrivo in barca |
+| `OpeningCutscene`, `EndingCutscene`, `Cinema` | cutscene iniziale (viaggio in barca), finale (notte e aurora), bande nere e testo del narratore |
 | `DogCompanion` | il cane che segue le orme del padrone |
 | `CameraFollow2D`, `ParallaxLayer`, `LightFlicker2D`, `BlobShadow`, `SparkleFx`, `ControlsHint`, `Hud` | camera, sfondi, luci, ombre, scintille, testi |
 

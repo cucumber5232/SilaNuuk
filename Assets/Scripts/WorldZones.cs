@@ -70,7 +70,7 @@ public class WorldZones : MonoBehaviour
                 }
             }
         }
-        if (player != null)
+        if (player != null && !Cinema.Active)
         {
             int z = IndexAt(player.position.x);
             if (z != PlayerZone)
@@ -84,7 +84,7 @@ public class WorldZones : MonoBehaviour
 
     void OnGUI()
     {
-        if (cardZone < 0 || cardZone >= Count) return;
+        if (Cinema.Active || cardZone < 0 || cardZone >= Count) return;
         float time = Time.time - cardStart;
         if (time > cardSeconds) return;
         Zone zone = zones[cardZone];

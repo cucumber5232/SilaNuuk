@@ -25,7 +25,7 @@ public class InfoSign : MonoBehaviour
 
     void OnGUI()
     {
-        if (shown <= 0.01f || string.IsNullOrEmpty(text)) return;
+        if (Cinema.Active || shown <= 0.01f || string.IsNullOrEmpty(text)) return;
         float s = Hud.Scale;
         float w = 250f * s;
         GUIStyle body = Hud.Label(6.5f, TextAnchor.UpperLeft, true);

@@ -1,15 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 /// <summary>
 /// Regia della pulizia: conta i rifiuti buttati nei cassonetti e i lavori fatti (macchie, perdite, roghi, reti, fusti...),
 /// sia in totale sia per ogni luogo attraversato, e disegna l'interfaccia (progresso, sacco, ora e meteo).
 /// Il progresso totale e' quello che schiarisce lo schermo (WorldMood); quello del singolo luogo decide l'umore dei suoi abitanti.
-/// Man mano che si pulisce sparisce anche lo sporco che galleggia nel fiordo.
+/// Man mano che si pulisce sparisce anche lo sporco che galleggia nel fiordo. A lavoro finito parte il finale (EndingCutscene).
 /// </summary>
 [DefaultExecutionOrder(-40)]
 public class CleanupManager : MonoBehaviour
@@ -24,7 +20,6 @@ public class CleanupManager : MonoBehaviour
     public SpriteRenderer[] pollution;
 
     public string worldName = "Nuuk";
-    [TextArea] public string completedText = "Tutto pulito!";
 
     [Header("Scintille")]
     public Sprite sparkleSprite;
@@ -49,7 +44,6 @@ public class CleanupManager : MonoBehaviour
     float[] pollutionBase;
     string toast = "";
     float toastStart = -100f;
-    bool leaving;
 
     void Awake()
     {
@@ -170,25 +164,11 @@ public class CleanupManager : MonoBehaviour
             }
         }
 
-        if (!leaving && Completed && Time.time - completedAt > 1.0f && EnterPressed())
-        {
-            leaving = true;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-    }
-
-    static bool EnterPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        Keyboard kb = Keyboard.current;
-        return kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
-#else
-        return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
-#endif
     }
 
     void OnGUI()
     {
+        if (Cinema.Active) return;       // durante le cutscene l'interfaccia lascia spazio al racconto
         float s = Hud.Scale;
         float px = player != null ? player.transform.position.x : 0f;
         string place = zones != null ? zones.NameAt(px) : "";
@@ -245,19 +225,6 @@ public class CleanupManager : MonoBehaviour
             Rect box = new Rect(Screen.width * 0.5f - 100f * s, Screen.height * 0.22f, 200f * s, 22f * s);
             Hud.Fill(box, new Color(0.03f, 0.05f, 0.14f, 0.80f * a));
             Hud.Text(box, toast, Hud.Label(10f, TextAnchor.MiddleCenter), new Color(0.85f, 1f, 0.92f, a));
-        }
-
-        // --- tutto pulito
-        if (completedAt >= 0f)
-        {
-            float a = Mathf.Clamp01((Time.time - completedAt) / 0.6f);
-            Rect box = new Rect(Screen.width * 0.5f - 120f * s, Screen.height * 0.26f, 240f * s, 62f * s);
-            Hud.Fill(box, new Color(0.03f, 0.05f, 0.14f, 0.80f * a));
-            Hud.Text(new Rect(box.x, box.y + 4f * s, box.width, 38f * s), completedText, Hud.Label(11f, TextAnchor.MiddleCenter),
-                new Color(0.85f, 1f, 0.92f, a));
-            float blink = 0.65f + 0.35f * Mathf.Sin(Time.time * 4f);
-            Hud.Text(new Rect(box.x, box.y + 44f * s, box.width, 14f * s), "Premi INVIO per ricominciare dal porto",
-                Hud.Label(7f, TextAnchor.MiddleCenter), new Color(1f, 0.95f, 0.62f, a * blink));
         }
     }
 }

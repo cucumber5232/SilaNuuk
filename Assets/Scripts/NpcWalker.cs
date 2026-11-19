@@ -89,7 +89,7 @@ public class NpcWalker : MonoBehaviour
 
     void OnGUI()
     {
-        if (bubble <= 0.01f || lines == null || lines.Length == 0) return;
+        if (Cinema.Active || bubble <= 0.01f || lines == null || lines.Length == 0) return;
         Vector2 at;
         if (!Hud.WorldToGui(transform.position + Vector3.up * bubbleHeight, out at)) return;
 
