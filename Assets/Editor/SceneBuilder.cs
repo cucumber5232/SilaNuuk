@@ -25,6 +25,17 @@ public static class SceneBuilder
     static Material litMaterial;
     static Material unlitMaterial;
 
+    // riferimenti raccolti durante la costruzione e passati a DayNightCycle / WeatherSystem / CleanupManager
+    static readonly List<Light2D> nightLights = new List<Light2D>();
+    static readonly List<Light2D> auroraLights = new List<Light2D>();
+    static readonly List<SpriteRenderer> nightSprites = new List<SpriteRenderer>();
+    static readonly List<SpriteRenderer> tintedBackdrop = new List<SpriteRenderer>();
+    static readonly List<SpriteRenderer> cloudRenderers = new List<SpriteRenderer>();
+    static readonly List<SpriteRenderer> pollutionRenderers = new List<SpriteRenderer>();
+    static readonly List<ParallaxLayer> auroraLayers = new List<ParallaxLayer>();
+    static SpriteRenderer skyDusk, skyDay, sunRenderer, moonRenderer;
+    static Light2D globalLight;
+
     static SceneBuilder()
     {
         EditorApplication.delayCall += AutoBuild;
@@ -77,6 +88,9 @@ public static class SceneBuilder
 
             EditorUtility.DisplayProgressBar("Sila", "Costruzione della scena di Nuuk...", 0.6f);
             groups.Clear();
+            nightLights.Clear(); auroraLights.Clear(); nightSprites.Clear(); tintedBackdrop.Clear();
+            cloudRenderers.Clear(); pollutionRenderers.Clear(); auroraLayers.Clear();
+            skyDusk = null; skyDay = null; sunRenderer = null; moonRenderer = null; globalLight = null;
             litMaterial = GetLitMaterial();
             unlitMaterial = GetUnlitMaterial();
 
@@ -84,16 +98,46 @@ public static class SceneBuilder
 
             Camera cam = CreateCamera();
             CreateGlobalLight();
-            CreatePostProcessing();
+            Volume postProcessing = CreatePostProcessing();
             CreateItems(cam);
             CreateLights();
             CreateColliders();
             GameObject player = CreatePlayer();
-            CreateSnow(cam);
+            CreateDog(player.GetComponent<PlayerController2D>());
+            CreateTrash();
+            ParticleSystem snow = CreateSnow(cam);
+            ParticleSystem rain = CreateRain(cam);
 
             CameraFollow2D follow = cam.GetComponent<CameraFollow2D>();
             follow.target = player.transform;
             follow.controller = player.GetComponent<PlayerController2D>();
+
+            // regia: meteo, ciclo giorno/notte, conteggio dei rifiuti
+            GameObject game = new GameObject("Game");
+            WeatherSystem weather = game.AddComponent<WeatherSystem>();
+            DayNightCycle cycle = game.AddComponent<DayNightCycle>();
+            CleanupManager cleanup = game.AddComponent<CleanupManager>();
+            weather.snow = snow;
+            weather.rain = rain;
+            weather.clouds = cloudRenderers.ToArray();
+            weather.cycle = cycle;
+            cycle.ApplyDefaultColors();
+            cycle.weather = weather;
+            cycle.cameraTransform = cam.transform;
+            cycle.globalLight = globalLight;
+            cycle.nightLights = nightLights.ToArray();
+            cycle.auroraLights = auroraLights.ToArray();
+            cycle.nightSprites = nightSprites.ToArray();
+            cycle.tintedBackdrop = tintedBackdrop.ToArray();
+            cycle.auroraLayers = auroraLayers.ToArray();
+            cycle.skyDusk = skyDusk;
+            cycle.skyDay = skyDay;
+            cycle.sun = sunRenderer;
+            cycle.moon = moonRenderer;
+            cycle.postProcessing = postProcessing;
+            cleanup.cycle = cycle;
+            cleanup.weather = weather;
+            cleanup.pollution = pollutionRenderers.ToArray();
 
             new GameObject("Controls Hint").AddComponent<ControlsHint>();
 
@@ -101,7 +145,7 @@ public static class SceneBuilder
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log("Sila: scena creata in " + ScenePath + ". Premi Play: A/D per muoverti, SPAZIO per saltare, SHIFT per lo sprint.");
+            Debug.Log("Sila: scena creata in " + ScenePath + ". Premi Play: A/D per muoverti, SPAZIO per saltare, SHIFT per lo sprint, T per far scorrere il tempo, M per cambiare meteo.");
         }
         finally
         {
@@ -272,6 +316,7 @@ public static class SceneBuilder
         light.color = LevelData.GlobalLightColor;
         light.intensity = LevelData.GlobalLightIntensity;
         TargetAllSortingLayers(light);
+        globalLight = light;
     }
 
     static void CreateLights()
@@ -285,6 +330,8 @@ public static class SceneBuilder
             Light2D light = go.AddComponent<Light2D>();
             Color color = new Color(data.r, data.g, data.b, 1f);
             SetupPointLight(light, color, data.intensity, data.inner, data.outer, data.falloff, 2.2f);
+            if (data.group == "AuroraLights") auroraLights.Add(light);
+            else nightLights.Add(light);
             if (data.flicker > 0f)
             {
                 LightFlicker2D flicker = go.AddComponent<LightFlicker2D>();
@@ -302,6 +349,7 @@ public static class SceneBuilder
                 renderer.sharedMaterial = unlitMaterial;
                 renderer.color = new Color(data.r, data.g, data.b, 0.28f);
                 renderer.sortingOrder = -8;
+                nightSprites.Add(renderer);
             }
         }
     }
@@ -337,13 +385,14 @@ public static class SceneBuilder
         foreach (SortingLayer layer in SortingLayer.layers) light.AddTargetSortingLayer(layer.id);
     }
 
-    static void CreatePostProcessing()
+    static Volume CreatePostProcessing()
     {
         GameObject go = new GameObject("Post Processing");
         Volume volume = go.AddComponent<Volume>();
         volume.isGlobal = true;
         volume.priority = 1f;
         volume.sharedProfile = GetOrCreateVolumeProfile();
+        return volume;
     }
 
     static VolumeProfile GetOrCreateVolumeProfile()
@@ -359,7 +408,7 @@ public static class SceneBuilder
 
         // bloom leggero: fa "respirare" lampioni, finestre e aurora senza sbiadire la notte
         Bloom bloom = GetOrAddOverride<Bloom>(profile);
-        bloom.threshold.Override(0.95f);
+        bloom.threshold.Override(1.0f);
         bloom.intensity.Override(0.3f);
         bloom.scatter.Override(0.5f);
 
@@ -368,8 +417,8 @@ public static class SceneBuilder
         vignette.smoothness.Override(0.45f);
 
         ColorAdjustments grading = GetOrAddOverride<ColorAdjustments>(profile);
-        grading.contrast.Override(6f);
-        grading.saturation.Override(4f);
+        grading.contrast.Override(3f);
+        grading.saturation.Override(0f);
 
         EditorUtility.SetDirty(profile);
         AssetDatabase.SaveAssets();
@@ -407,7 +456,8 @@ public static class SceneBuilder
             renderer.sharedMaterial = item.lit ? litMaterial : unlitMaterial;
             renderer.color = new Color(1f, 1f, 1f, item.alpha);
 
-            if (item.parallaxX != 0f || item.parallaxY != 0f)
+            bool celestial = item.group == "Sun" || item.group == "Moon";
+            if (!celestial && (item.parallaxX != 0f || item.parallaxY != 0f))
             {
                 ParallaxLayer parallax = go.AddComponent<ParallaxLayer>();
                 parallax.cameraTransform = cam.transform;
@@ -417,7 +467,25 @@ public static class SceneBuilder
                     parallax.driftAmplitude = new Vector2(0.9f, 0.18f);
                     parallax.driftSpeed = 0.11f;
                     parallax.alphaPulse = 0.28f;
+                    auroraLayers.Add(parallax);
                 }
+                else if (item.group == "Clouds")
+                {
+                    parallax.wrapWidth = 48f;
+                    parallax.scrollSpeed = 0.16f;
+                }
+            }
+
+            switch (item.group)
+            {
+                case "Backdrop": tintedBackdrop.Add(renderer); break;
+                case "Pollution": tintedBackdrop.Add(renderer); pollutionRenderers.Add(renderer); break;
+                case "NightGlow": nightSprites.Add(renderer); break;
+                case "Clouds": cloudRenderers.Add(renderer); break;
+                case "SkyDusk": skyDusk = renderer; break;
+                case "SkyDay": skyDay = renderer; break;
+                case "Sun": sunRenderer = renderer; break;
+                case "Moon": moonRenderer = renderer; break;
             }
 
             if (item.colW > 0f && item.colH > 0f)
@@ -447,6 +515,7 @@ public static class SceneBuilder
                     glowRenderer.sprite = emissive;
                     glowRenderer.sharedMaterial = unlitMaterial;
                     glowRenderer.sortingOrder = item.order + 1;
+                    nightSprites.Add(glowRenderer);
                 }
             }
         }
@@ -523,9 +592,99 @@ public static class SceneBuilder
         rim.transform.SetParent(player.transform, false);
         rim.transform.localPosition = new Vector3(0f, 0.9f, 0f);
         Light2D light = rim.AddComponent<Light2D>();
-        SetupPointLight(light, new Color(0.72f, 0.82f, 1f, 1f), 0.32f, 0.3f, 2.6f, 0.75f, 2.5f);
+        SetupPointLight(light, new Color(0.72f, 0.82f, 1f, 1f), 0.34f, 0.3f, 2.8f, 0.75f, 2.5f);
+        nightLights.Add(light);
 
         return player;
+    }
+
+    static void CreateDog(PlayerController2D owner)
+    {
+        GameObject dog = new GameObject("Dog");
+        dog.transform.position = new Vector3(LevelData.DogStart.x, LevelData.DogStart.y, 0f);
+
+        Rigidbody2D body = dog.AddComponent<Rigidbody2D>();
+        body.bodyType = RigidbodyType2D.Kinematic;
+        CircleCollider2D probe = dog.AddComponent<CircleCollider2D>();   // serve solo all'ombra: non urta niente
+        probe.isTrigger = true;
+        probe.radius = 0.25f;
+        probe.offset = new Vector2(0f, 0.3f);
+
+        GameObject visual = new GameObject("Visual");
+        visual.transform.SetParent(dog.transform, false);
+        visual.transform.localPosition = new Vector3(0f, -1f / LevelData.PixelsPerUnit, 0f);
+        SpriteRenderer renderer = visual.AddComponent<SpriteRenderer>();
+        renderer.sharedMaterial = litMaterial;
+        renderer.sortingOrder = 9;
+
+        DogCompanion companion = dog.AddComponent<DogCompanion>();
+        companion.player = owner;
+        companion.visual = visual.transform;
+        companion.spriteRenderer = renderer;
+        companion.idle = FramesIn("Dog", "idle", 4);
+        companion.run = FramesIn("Dog", "run", 6);
+        companion.jump = FramesIn("Dog", "jump", 2);
+        if (companion.idle.Length > 0) renderer.sprite = companion.idle[0];
+
+        GameObject shadow = new GameObject("Shadow");
+        shadow.transform.SetParent(dog.transform, false);
+        SpriteRenderer shadowRenderer = shadow.AddComponent<SpriteRenderer>();
+        shadowRenderer.sprite = LoadSprite("FX/blob_shadow_small");
+        shadowRenderer.sharedMaterial = unlitMaterial;
+        shadowRenderer.sortingOrder = 5;
+        BlobShadow blob = shadow.AddComponent<BlobShadow>();
+        blob.source = probe;
+        blob.spriteRenderer = shadowRenderer;
+    }
+
+    static void CreateTrash()
+    {
+        Sprite glow = LoadSprite("FX/glow");
+        foreach (LevelData.Trash data in LevelData.TrashItems)
+        {
+            Sprite sprite = LoadSprite(data.sprite);
+            if (sprite == null) continue;
+            GameObject go = new GameObject(Path.GetFileName(data.sprite));
+            go.transform.SetParent(Group("Trash"), false);
+            go.transform.position = new Vector3(data.x, data.y, 0f);
+
+            SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sharedMaterial = litMaterial;
+            renderer.sortingOrder = 6;
+
+            CircleCollider2D trigger = go.AddComponent<CircleCollider2D>();
+            trigger.isTrigger = true;
+            trigger.radius = 0.36f;
+            trigger.offset = new Vector2(0f, 0.26f);
+
+            TrashItem item = go.AddComponent<TrashItem>();
+            item.spriteRenderer = renderer;
+
+            if (glow != null)
+            {
+                GameObject halo = new GameObject("Glow");
+                halo.transform.SetParent(go.transform, false);
+                halo.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+                SpriteRenderer haloRenderer = halo.AddComponent<SpriteRenderer>();
+                haloRenderer.sprite = glow;
+                haloRenderer.sharedMaterial = unlitMaterial;
+                haloRenderer.color = new Color(1f, 0.95f, 0.62f, 0.20f);
+                haloRenderer.sortingOrder = 5;
+                item.glow = haloRenderer;
+            }
+        }
+    }
+
+    static Sprite[] FramesIn(string folder, string clip, int count)
+    {
+        List<Sprite> list = new List<Sprite>();
+        for (int i = 0; i < count; i++)
+        {
+            Sprite sprite = LoadSprite(folder + "/" + clip + "_" + i);
+            if (sprite != null) list.Add(sprite);
+        }
+        return list.ToArray();
     }
 
     static Sprite[] Frames(string clip, int count)
@@ -553,7 +712,7 @@ public static class SceneBuilder
     }
 
     // ------------------------------------------------------------------ neve
-    static void CreateSnow(Camera cam)
+    static ParticleSystem CreateSnow(Camera cam)
     {
         Sprite flake = LoadSprite("FX/snowflake");
         GameObject go = new GameObject("Snow");
@@ -565,7 +724,7 @@ public static class SceneBuilder
 
         ParticleSystem.MainModule main = particles.main;
         main.loop = true;
-        main.prewarm = true;
+        main.prewarm = false;
         main.duration = 10f;
         main.startLifetime = new ParticleSystem.MinMaxCurve(9f, 13f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(0f);
@@ -578,7 +737,7 @@ public static class SceneBuilder
 
         ParticleSystem.EmissionModule emission = particles.emission;
         emission.enabled = true;
-        emission.rateOverTime = new ParticleSystem.MinMaxCurve(55f);
+        emission.rateOverTime = new ParticleSystem.MinMaxCurve(0f);   // lo decide WeatherSystem
 
         ParticleSystem.ShapeModule shape = particles.shape;
         shape.enabled = true;
@@ -600,13 +759,63 @@ public static class SceneBuilder
         ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
         renderer.sortingOrder = 30;
-        renderer.sharedMaterial = GetOrCreateSnowMaterial(flake);
+        renderer.sharedMaterial = GetOrCreateParticleMaterial("Snow", flake);
+        return particles;
     }
 
-    static Material GetOrCreateSnowMaterial(Sprite flake)
+    static ParticleSystem CreateRain(Camera cam)
+    {
+        Sprite drop = LoadSprite("FX/raindrop");
+        GameObject go = new GameObject("Rain");
+        go.transform.SetParent(cam.transform, false);
+        go.transform.localPosition = new Vector3(2f, 7f, 10f);
+
+        ParticleSystem particles = go.AddComponent<ParticleSystem>();
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = particles.main;
+        main.loop = true;
+        main.prewarm = false;
+        main.duration = 5f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.2f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.0625f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.88f, 1f, 0.45f), new Color(0.88f, 0.94f, 1f, 0.8f));
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 1500;
+        main.gravityModifier = new ParticleSystem.MinMaxCurve(0f);
+        main.playOnAwake = true;
+
+        ParticleSystem.EmissionModule emission = particles.emission;
+        emission.enabled = true;
+        emission.rateOverTime = new ParticleSystem.MinMaxCurve(0f);   // lo decide WeatherSystem
+
+        ParticleSystem.ShapeModule shape = particles.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(46f, 0.5f, 0.1f);
+
+        ParticleSystem.VelocityOverLifetimeModule velocity = particles.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = new ParticleSystem.MinMaxCurve(-3.4f, -2.4f);
+        velocity.y = new ParticleSystem.MinMaxCurve(-17f, -14f);
+        velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+        ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;   // gocce allungate lungo la direzione di caduta
+        renderer.lengthScale = 5f;
+        renderer.velocityScale = 0f;
+        renderer.cameraVelocityScale = 0f;
+        renderer.sortingOrder = 31;
+        renderer.sharedMaterial = GetOrCreateParticleMaterial("Rain", drop);
+        return particles;
+    }
+
+    static Material GetOrCreateParticleMaterial(string name, Sprite flake)
     {
         EnsureFolder("Assets", "Materials");
-        const string path = "Assets/Materials/Snow.mat";
+        string path = "Assets/Materials/" + name + ".mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)
         {

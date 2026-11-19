@@ -7,6 +7,32 @@ SKY_W, SKY_H = 960, 540
 HORIZON = 300  # y of the horizon glow in the sky image
 
 
+def _sky_base(stops):
+    k = (HORIZON / SKY_H) / 0.79
+    stops = [(min(p * k, 1.0), c) for p, c in stops]
+    stops[-1] = (1.0, stops[-1][1])
+    warp = (vnoise2(SKY_W, SKY_H, 160, seed=3, octaves=2) - 0.5) * 0.035
+    rgb = dither_gradient(SKY_W, SKY_H, stops, bayer=BAYER8, warp=warp)
+    cv = Cv(SKY_W, SKY_H)
+    cv.a[..., :3] = rgb
+    cv.a[..., 3] = 255
+    return cv
+
+
+def gen_sky_day():
+    return _sky_base([
+        (0.00, hx('#2a66bd')), (0.18, hx('#3877cc')), (0.36, hx('#4d8dd9')), (0.52, hx('#6aa5e4')),
+        (0.64, hx('#8cbdee')), (0.72, hx('#aed1f4')), (0.77, hx('#cfe4f9')), (0.79, hx('#e6f1fc')),
+        (0.80, hx('#eef6fd')), (1.00, hx('#eef6fd'))])
+
+
+def gen_sky_dusk():
+    return _sky_base([
+        (0.00, hx('#161d4a')), (0.16, hx('#252a66')), (0.30, hx('#3d3880')), (0.44, hx('#63478f')),
+        (0.56, hx('#93528f')), (0.65, hx('#c45f85')), (0.72, hx('#e87a6c')), (0.765, hx('#f79a5e')),
+        (0.79, hx('#ffc078')), (0.80, hx('#ffd696')), (1.00, hx('#ffd696'))])
+
+
 def gen_sky(seed=7):
     stops = [
         (0.00, hx('#060a1c')), (0.14, hx('#0a1030')), (0.28, hx('#0f1840')),
@@ -15,16 +41,8 @@ def gen_sky(seed=7):
         (0.752, hx('#a781ad')), (0.774, hx('#d68fa0')), (0.79, hx('#f2ab8e')),
         (0.80, hx('#f7c79c')), (1.00, hx('#f7c79c')),
     ]
-    # horizon should sit at HORIZON px: scale t so that 0.79 -> HORIZON/SKY_H
-    k = (HORIZON / SKY_H) / 0.79
-    stops = [(min(p * k, 1.0), c) for p, c in stops]
-    stops[-1] = (1.0, stops[-1][1])
     rng = np.random.default_rng(seed)
-    warp = (vnoise2(SKY_W, SKY_H, 160, seed=3, octaves=2) - 0.5) * 0.035
-    rgb = dither_gradient(SKY_W, SKY_H, stops, bayer=BAYER8, warp=warp)
-    cv = Cv(SKY_W, SKY_H)
-    cv.a[..., :3] = rgb
-    cv.a[..., 3] = 255
+    cv = _sky_base(stops)
     # stars
     star_cols = [hx('#8fa5dc'), hx('#c9d6f5'), hx('#ffffff'), hx('#ffe9b8'), hx('#a8f0e0')]
     n = 520
@@ -122,13 +140,13 @@ def gen_mountains(w=960, h=220, seed=5, far=False):
     x = np.arange(w)
     if far:
         y = ridge(w, h * 0.80, 30, 170, seed, peaks=[(120, 26, 120, 1.0), (700, 34, 160, 1.3), (900, 20, 90, 0.8)])
-        rock = ramp('#2b3e78', '#344a88'); snow_sh = hx('#40589a'); snow_lit = hx('#5f79b6'); snow_hi = hx('#7f97cc')
-        haze_c = hx('#4b65a0'); haze_amt = 0.5
+        rock = ramp('#8394b8', '#94a5c8'); snow_sh = hx('#bccbe8'); snow_lit = hx('#dfe8f8'); snow_hi = hx('#f2f6fd')
+        haze_c = hx('#cfe0f5'); haze_amt = 0.55
     else:
         y = ridge(w, h * 0.86, 26, 150, seed,
                   peaks=[(470, 124, 135, 0.58), (585, 58, 80, 1.5), (250, 30, 130, 1.0), (820, 36, 150, 1.1)])
-        rock = ramp('#131938', '#1b234c'); snow_sh = hx('#2f3e78'); snow_lit = hx('#6278b6'); snow_hi = hx('#9db0df')
-        haze_c = hx('#2a4480'); haze_amt = 0.45
+        rock = ramp('#4a5676', '#5f6c8e'); snow_sh = hx('#a4b6de'); snow_lit = hx('#e6eefc'); snow_hi = hx('#ffffff')
+        haze_c = hx('#b4cbec'); haze_amt = 0.45
     yy, xx = np.mgrid[0:h, 0:w]
     m = yy >= y[None, :]
     K = 0.5
@@ -177,48 +195,100 @@ def gen_mountains(w=960, h=220, seed=5, far=False):
     cv.a[m, :3] = col[m]
     cv.a[m, 3] = 255
     rim = m & ~shift(m, 0, 1)
-    cv.paint(rim, hx('#9fe8cc') if not far else hx('#93aee0'))
+    cv.paint(rim, hx('#ffffff') if not far else hx('#f2f6fd'))
     return cv
 
 
-def gen_fjord(w=960, h=96, seed=21):
-    """Dark water with horizon reflections and ice floes."""
-    stops = [(0.0, hx('#b98aa2')), (0.06, hx('#6f70a6')), (0.16, hx('#3a5590')), (0.38, hx('#1f3470')),
-             (0.7, hx('#131f4f')), (1.0, hx('#0c1436'))]
-    rgb = dither_gradient(w, h, stops, bayer=BAYER4)
-    cv = Cv(w, h); cv.a[..., :3] = rgb; cv.a[..., 3] = 255
+def gen_fjord(w=960, h=96, seed=21, pad=280):
+    """Daylight fjord water with glints and ice floes. Padded below so the layer never ends on screen."""
+    H = h + pad
+    k = h / H
+    stops = [(0.0, hx('#d6e8f8')), (0.06 * k, hx('#a9cdee')), (0.16 * k, hx('#72aee2')), (0.38 * k, hx('#4a8fd0')),
+             (0.7 * k, hx('#3476bc')), (1.0 * k, hx('#2864a8')), (1.0, hx('#2864a8'))]
+    rgb = dither_gradient(w, H, stops, bayer=BAYER4)
+    cv = Cv(w, H); cv.a[..., :3] = rgb; cv.a[..., 3] = 255
     rng = np.random.default_rng(seed)
-    # glints
-    for i in range(520):
-        y = int(rng.random() ** 1.5 * (h - 2))
+    for i in range(int(520 * (1 + pad / h * 0.5))):
+        y = int(rng.random() ** 1.5 * (H - 2))
         x = int(rng.integers(0, w))
-        ln = int(rng.integers(2, 9) * (0.5 + y / h))
+        ln = int(rng.integers(2, 9) * (0.5 + min(y, h) / h))
         t = y / h
-        c = hx('#f2c0a8') if t < 0.12 else (hx('#7fe3c0') if rng.random() < 0.35 else hx('#5f7fc0'))
+        c = hx('#ffffff') if t < 0.15 else (hx('#bfe0f8') if rng.random() < 0.5 else hx('#8fc3ee'))
         if t > 0.5 and rng.random() < 0.5:
-            c = hx('#2c4486')
+            c = hx('#1f5596')
         cv.a[y, x:min(x + ln, w), :3] = c
-    # aurora reflection column bands
-    refl = vnoise1(w, 140, seed=seed + 3) > 0.55
-    yy, xx = np.mgrid[0:h, 0:w]
-    band = refl[None, :] & ((yy + (xx // 3)) % 5 == 0) & (yy > 8) & (rng.random((h, w)) < 0.55)
-    cv.paint(band, hx('#2f9f8c'))
-    # ice floes
     for i in range(26):
         fx = int(rng.integers(0, w)); fy = int(10 + rng.random() ** 0.8 * (h - 22))
         fw = int(rng.integers(8, 34) * (0.55 + fy / h)); fh = max(2, int(fw * rng.uniform(0.12, 0.22)))
         pts = []
-        k = 7
-        for j in range(k):
-            ang = 2 * np.pi * j / k
+        kk = 7
+        for j in range(kk):
+            ang = 2 * np.pi * j / kk
             pts.append((fx + np.cos(ang) * fw / 2 * rng.uniform(0.75, 1.0), fy + np.sin(ang) * fh / 2 * rng.uniform(0.7, 1.0)))
-        m = m_poly(w, h, pts)
+        m = m_poly(w, H, pts)
         if m.sum() < 4:
             continue
-        cv.paint(shift(m, 0, 1) | shift(m, 0, 2), hx('#2b4a8a'))
-        cv.paint(m, hx('#a9bde8'))
-        cv.paint(m & ~shift(m, 0, 1), hx('#e4eeff'))
-        cv.paint(m & ~shift(m, 0, -1), hx('#6f8fd0'))
+        cv.paint(shift(m, 0, 1) | shift(m, 0, 2), hx('#2f6fb0'))
+        cv.paint(m, hx('#e9f1fd'))
+        cv.paint(m & ~shift(m, 0, 1), hx('#ffffff'))
+        cv.paint(m & ~shift(m, 0, -1), hx('#a9c6ec'))
+    return cv
+
+
+def gen_sun(r=10):
+    s = 56
+    cv = Cv(s, s)
+    yy, xx = np.mgrid[0:s, 0:s]
+    d = np.sqrt((xx - s / 2 + 0.5) ** 2 + (yy - s / 2 + 0.5) ** 2)
+    thr = BAYER8[yy % 8, xx % 8]
+    g = np.clip(1 - (d - r) / (s / 2 - r), 0, 1) ** 2.2
+    lv = 5
+    q = np.floor(g * lv) + ((g * lv - np.floor(g * lv)) > thr)
+    cv.a[..., :3] = hx('#fff2b8')
+    cv.a[..., 3] = np.clip(q / lv * 150, 0, 255).astype(np.uint8)
+    disc = d <= r
+    cv.paint(disc, hx('#fff6cf'))
+    cv.paint(d <= r - 3, hx('#ffffff'))
+    return cv
+
+
+def gen_moon(r=9):
+    s = 28
+    cv = Cv(s, s)
+    yy, xx = np.mgrid[0:s, 0:s]
+    d = np.sqrt((xx - s / 2 + 0.5) ** 2 + (yy - s / 2 + 0.5) ** 2)
+    disc = d <= r
+    cv.paint(disc, hx('#dfe8fb'))
+    cv.paint(disc & (np.sqrt((xx - s / 2 - 3) ** 2 + (yy - s / 2 - 2) ** 2) > r - 1), hx('#b4c3e6'))
+    for cx, cy, cr in ((10, 11, 2), (16, 16, 1.6), (15, 9, 1.2)):
+        cv.paint(disc & (np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) <= cr), hx('#a9b8dc'))
+    cv.paint(disc & ~shift(disc, 1, 1) & ~shift(disc, 0, 1), hx('#ffffff'))
+    return cv
+
+
+def gen_cloud(w=150, h=46, seed=0):
+    """Flat-bottomed cumulus built from overlapping puffs."""
+    rng = np.random.default_rng(seed)
+    cv = Cv(w, h)
+    m = np.zeros((h, w), bool)
+    base = h - 6
+    n = max(5, w // 16)
+    for i in range(n):
+        cx = 10 + (w - 20) * (i + rng.uniform(0.1, 0.9)) / n
+        env = np.sin(np.pi * (cx / w)) ** 0.7
+        r = rng.uniform(0.28, 0.5) * h * (0.5 + 0.7 * env)
+        m |= m_ellipse(w, h, cx, base - r * 0.55, r * 1.25, r)
+    m |= m_rect(w, h, 12, base - 4, w - 13, base)
+    yy, xx = np.mgrid[0:h, 0:w]
+    m &= yy <= base
+    cv.paint(m, hx('#eef3fb'))
+    cv.paint(edge_toward(m, 0, -1, 2), hx('#ffffff'))
+    low = m & (yy > base - 7)
+    cv.paint(low, hx('#c6d4ec'))
+    thr = BAYER4[yy % 4, xx % 4]
+    mid = m & (yy > base - 13) & (yy <= base - 7) & (((yy - (base - 13)) / 6.0) > thr)
+    cv.paint(mid, hx('#c6d4ec'))
+    cv.paint(m & (yy == base), hx('#a9bbdc'))
     return cv
 
 
@@ -226,7 +296,7 @@ if __name__ == '__main__':
     import os, sys
     out = sys.argv[1] if len(sys.argv) > 1 else '../out/preview'
     os.makedirs(out, exist_ok=True)
-    gen_sky().save(f'{out}/sky.png')
+    gen_sky().save(f'{out}/sky.png'); gen_sky_day().save(f'{out}/sky_day.png'); gen_sky_dusk().save(f'{out}/sky_dusk.png')
     gen_aurora().save(f'{out}/aurora_a.png')
     gen_mountains(far=True).save(f'{out}/mount_far.png')
     gen_mountains().save(f'{out}/mount_near.png')

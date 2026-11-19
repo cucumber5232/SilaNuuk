@@ -17,6 +17,7 @@ public static class LevelData
     public static readonly Color GlobalLightColor = new Color(0.5f, 0.6f, 1f, 1f);
     public const float GlobalLightIntensity = 0.62f;
     public static readonly Vector2 PlayerPivotPixels = new Vector2(30.5f, 3f);
+    public static readonly Vector2 DogStart = new Vector2(2.7f, 0f);
 
     public struct Art
     {
@@ -38,6 +39,12 @@ public static class LevelData
         }
     }
 
+    public struct Trash
+    {
+        public string sprite; public float x, y;
+        public Trash(string sprite, float x, float y) { this.sprite = sprite; this.x = x; this.y = y; }
+    }
+
     public struct PointLight
     {
         public string group; public float x, y, r, g, b, intensity, inner, outer, falloff, flicker, glow;
@@ -54,14 +61,38 @@ public static class LevelData
     {
         new Art("Backgrounds/aurora_a", 0.5f, 0.5f, false, false),
         new Art("Backgrounds/aurora_b", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/cloud_0", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/cloud_1", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/cloud_2", 0.5f, 0.5f, false, false),
         new Art("Backgrounds/fjord", 0.5f, 1f, false, false),
+        new Art("Backgrounds/fjord_debris", 0f, 1f, false, false),
+        new Art("Backgrounds/moon", 0.5f, 0.5f, false, false),
         new Art("Backgrounds/mount_far", 0.5f, 0f, false, false),
         new Art("Backgrounds/mount_near", 0.5f, 0f, false, false),
-        new Art("Backgrounds/sky", 0.5f, 0.5f, false, false),
-        new Art("Backgrounds/town_far", 0f, 0f, false, false),
-        new Art("Backgrounds/town_mid", 0f, 0f, false, false),
+        new Art("Backgrounds/sky_day", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/sky_dusk", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/sky_night", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/sun", 0.5f, 0.5f, false, false),
+        new Art("Backgrounds/town_far", 0f, 0.6512f, false, false),
+        new Art("Backgrounds/town_far_lights", 0f, 0.6512f, false, false),
+        new Art("Backgrounds/town_mid", 0f, 0.5714f, false, false),
+        new Art("Backgrounds/town_mid_lights", 0f, 0.5714f, false, false),
+        new Art("Dog/idle_0", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/idle_1", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/idle_2", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/idle_3", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/jump_0", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/jump_1", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/run_0", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/run_1", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/run_2", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/run_3", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/run_4", 0.4688f, 0.0833f, true, false),
+        new Art("Dog/run_5", 0.4688f, 0.0833f, true, false),
         new Art("FX/blob_shadow", 0.5f, 0.5f, false, false),
+        new Art("FX/blob_shadow_small", 0.5f, 0.5f, false, false),
         new Art("FX/glow", 0.5f, 0.5f, false, false),
+        new Art("FX/raindrop", 0.5f, 0.5f, false, false),
         new Art("FX/snowflake", 0.5f, 0.5f, false, false),
         new Art("Player/fall_0", 0.4766f, 0.0469f, true, false),
         new Art("Player/fall_1", 0.4766f, 0.0469f, true, false),
@@ -119,26 +150,57 @@ public static class LevelData
         new Art("Tiles/plat_wood_l", 0.5f, 0.5f, true, false),
         new Art("Tiles/plat_wood_m", 0.5f, 0.5f, true, false),
         new Art("Tiles/plat_wood_r", 0.5f, 0.5f, true, false),
+        new Art("Trash/bag", 0.5f, 0f, true, false),
+        new Art("Trash/bottle", 0.5f, 0f, true, false),
+        new Art("Trash/can", 0.5f, 0f, true, false),
+        new Art("Trash/drum", 0.5f, 0f, true, false),
+        new Art("Trash/net", 0.5f, 0f, true, false),
+        new Art("Trash/tire", 0.5f, 0f, true, false),
     };
 
     /// <summary>Oggetti della scena. Gli sfondi in parallasse sono posizionati per la camera in CameraStart.</summary>
     public static readonly Item[] Items =
     {
-        new Item("Backgrounds/sky", "Backdrop", 7.5f, 3.3687f, -100, false, false, 1f, 1f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/sky_night", "SkyNight", 7.5f, 3.3687f, -100, false, false, 1f, 1f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/sky_dusk", "SkyDusk", 7.5f, 3.3687f, -99, false, false, 1f, 1f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/sky_day", "SkyDay", 7.5f, 3.3687f, -98, false, false, 1f, 1f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/moon", "Moon", 3.5f, 5.8688f, -97, false, false, 1f, 1f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/sun", "Sun", 11.5f, 5.8688f, -97, false, false, 1f, 1f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/aurora_b", "Aurora", 10.5f, 5.4938f, -96, false, false, 0.985f, 1f, 0.7f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/aurora_a", "Aurora", 6.5f, 4.9313f, -95, false, false, 0.97f, 1f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_0", "Clouds", -11.5f, 6.1813f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_1", "Clouds", -2f, 5.1188f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_2", "Clouds", 6.5f, 6.4313f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_0", "Clouds", 14f, 4.4938f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_1", "Clouds", 22.5f, 5.8688f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_2", "Clouds", 28.5f, 4.1188f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_0", "Clouds", -7.5f, 3.8687f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/cloud_2", "Clouds", 17.5f, 5.3688f, -93, false, false, 0.96f, 1f, 0.9f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/mount_far", "Backdrop", 13.5f, 2.3687f, -90, false, false, 0.95f, 0.97f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/mount_near", "Backdrop", 9f, 2.1812f, -88, false, false, 0.9f, 0.95f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/fjord", "Backdrop", 7.5f, 2.4312f, -85, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/fjord_debris", "Pollution", -28f, 2.3375f, -84, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/fjord_debris", "Pollution", -8f, 2.3375f, -84, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/fjord_debris", "Pollution", 12f, 2.3375f, -84, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/fjord_debris", "Pollution", 32f, 2.3375f, -84, false, false, 0.86f, 0.94f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_far", "Backdrop", -26f, -0.6313f, -80, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_far_lights", "NightGlow", -26f, -0.6313f, -79, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_far", "Backdrop", -6f, -0.6313f, -80, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_far_lights", "NightGlow", -6f, -0.6313f, -79, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_far", "Backdrop", 14f, -0.6313f, -80, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_far_lights", "NightGlow", 14f, -0.6313f, -79, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_far", "Backdrop", 34f, -0.6313f, -80, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_far_lights", "NightGlow", 34f, -0.6313f, -79, false, false, 0.72f, 0.9f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_mid", "Backdrop", -29f, -0.8188f, -70, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_mid_lights", "NightGlow", -29f, -0.8188f, -69, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_mid", "Backdrop", -9f, -0.8188f, -70, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_mid_lights", "NightGlow", -9f, -0.8188f, -69, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_mid", "Backdrop", 11f, -0.8188f, -70, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_mid_lights", "NightGlow", 11f, -0.8188f, -69, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_mid", "Backdrop", 31f, -0.8188f, -70, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_mid_lights", "NightGlow", 31f, -0.8188f, -69, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Backgrounds/town_mid", "Backdrop", 51f, -0.8188f, -70, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
+        new Item("Backgrounds/town_mid_lights", "NightGlow", 51f, -0.8188f, -69, false, false, 0.46f, 0.8f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Tiles/ground_chunk_0", "Ground", -24f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Tiles/ground_chunk_1", "Ground", -16f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Tiles/ground_chunk_2", "Ground", -8f, 0f, 0, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false),
@@ -210,6 +272,43 @@ public static class LevelData
         new Item("Props/snowpile_b", "Foreground", 30.2f, -0.12f, 14, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Props/snowpile_a", "Foreground", 45.4f, -0.12f, 14, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false),
         new Item("Props/snowpile_b", "Foreground", 57f, -0.12f, 14, true, false, 0f, 0f, 1f, 0f, 0f, 0f, 0f, false),
+    };
+
+    /// <summary>Rifiuti da raccogliere (posizione del punto d'appoggio).</summary>
+    public static readonly Trash[] TrashItems =
+    {
+        new Trash("Trash/bottle", 2f, 0f),
+        new Trash("Trash/bag", 5.4f, 0f),
+        new Trash("Trash/can", 7.3f, 0f),
+        new Trash("Trash/can", 8.6f, 0.8f),
+        new Trash("Trash/net", 10.4f, 0f),
+        new Trash("Trash/bottle", 12.3f, 0f),
+        new Trash("Trash/can", 12f, 1.55f),
+        new Trash("Trash/bag", 14.2f, 1.55f),
+        new Trash("Trash/tire", 15.8f, 0f),
+        new Trash("Trash/bottle", 18.4f, 1.58f),
+        new Trash("Trash/can", 20.2f, 0f),
+        new Trash("Trash/bag", 22.6f, 0f),
+        new Trash("Trash/net", 24.3f, 1.1f),
+        new Trash("Trash/drum", 27.4f, 0f),
+        new Trash("Trash/bottle", 29.6f, 0f),
+        new Trash("Trash/can", 31f, 0f),
+        new Trash("Trash/bottle", 31.6f, 1.9f),
+        new Trash("Trash/bag", 34.4f, 1.9f),
+        new Trash("Trash/tire", 36f, 0f),
+        new Trash("Trash/can", 38.4f, 3.3f),
+        new Trash("Trash/bag", 41.4f, 0f),
+        new Trash("Trash/can", 43.2f, 0.72f),
+        new Trash("Trash/net", 45.2f, 0f),
+        new Trash("Trash/bottle", 48.4f, 0f),
+        new Trash("Trash/drum", 52f, 0f),
+        new Trash("Trash/net", 53.2f, 1.6f),
+        new Trash("Trash/can", 55.4f, 1.6f),
+        new Trash("Trash/bag", 57.2f, 0f),
+        new Trash("Trash/bottle", 58.6f, 2.9f),
+        new Trash("Trash/net", 60.4f, 0f),
+        new Trash("Trash/tire", 62.4f, 0f),
+        new Trash("Trash/can", 63.2f, 0f),
     };
 
     public static readonly PointLight[] Lights =

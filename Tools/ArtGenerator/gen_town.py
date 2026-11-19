@@ -416,10 +416,34 @@ def tiny_house(cv, emit, x, yb, w, h, color, rng, lit=True):
             cv.px(wx, wyy, WIN_DARK[1]); cv.px(wx + 1, wyy, WIN_DARK[1])
 
 
+def darken_emit(albedo, emit):
+    """Lit windows live only in the emissive overlay: in the albedo they become dark glass (so they are off by day)."""
+    m = emit[..., 3] > 0
+    if not m.any():
+        return
+    lum = albedo[..., :3].astype(float).mean(axis=2)
+    out = albedo
+    out[m & (lum >= 215), :3] = WIN_DARK[2]
+    out[m & (lum < 215) & (lum >= 150), :3] = WIN_DARK[1]
+    out[m & (lum < 150), :3] = WIN_DARK[0]
+
+
+def daylight_haze(arr, haze, t):
+    out = arr.astype(float)
+    out[..., :3] = out[..., :3] * (1 - t) + np.asarray(haze, float) * t
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    out[arr[..., 3] == 0] = 0
+    return out
+
+
+BG_PAD = 280   # extra rock below every town layer so vertical parallax never opens a gap
+
+
 def gen_far_town(w=640, h=150, seed=31):
-    """Distant hillside town: tiny coloured houses with lit windows (tileable)."""
+    """Distant hillside town in daylight colours + a separate layer with the lit windows (tileable)."""
     rng = np.random.default_rng(seed)
-    cv = Cv(w, h); em = Cv(w, h)
+    H = h + BG_PAD
+    cv = Cv(w, H); em = Cv(w, H)
     y = tile_ridge(w, h * 0.70, 58, 150, seed)
     y2 = tile_ridge(w, h * 0.5, 40, 90, seed + 1)
     y = np.minimum(y, y2 + 26)
@@ -435,7 +459,6 @@ def gen_far_town(w=640, h=150, seed=31):
             x += ww + int(rng.integers(3, 12))
         else:
             x += 4
-    # second row lower on the slope
     x = 20
     while x < w - 22:
         ww = int(rng.integers(10, 17)); hh = int(rng.integers(7, 11))
@@ -443,17 +466,17 @@ def gen_far_town(w=640, h=150, seed=31):
         if yb < h - 4:
             tiny_house(cv, em, x, yb, ww, hh, cols[int(rng.integers(0, len(cols)))], rng)
         x += ww + int(rng.integers(8, 26))
-    out = nightify(cv.a, amb=(0.40, 0.48, 0.82), haze=hx('#2c4a8c'), haze_t=0.42, keep=em.a)
-    r = Cv(w, h); r.a = out
-    return r
+    darken_emit(cv.a, em.a)
+    r = Cv(w, H); r.a = daylight_haze(cv.a, hx('#b7cdec'), 0.36)
+    return r, em
 
 
 def gen_mid_town(w=640, h=210, seed=41):
-    """Closer terrace of houses on snowy rock (tileable, unlit night colours)."""
+    """Closer terrace of houses on snowy rock, daylight colours + lit-window layer (tileable)."""
     rng = np.random.default_rng(seed)
-    cv = Cv(w, h); em = Cv(w, h)
+    H = h + BG_PAD
+    cv = Cv(w, H); em = Cv(w, H)
     y = tile_ridge(w, h * 0.80, 40, 200, seed)
-    # terrace it
     y = np.round(y / 14) * 14
     y = ndi.gaussian_filter1d(y, 2.0, mode='wrap')
     cols = ['red', 'yellow', 'blue', 'green', 'teal', 'red', 'violet', 'yellow']
@@ -472,9 +495,133 @@ def gen_mid_town(w=640, h=210, seed=41):
     for sp, px_, py_ in placed:
         cv.blit(sp.c, px_, py_)
         em.blit(sp.e, px_, py_)
-    out = nightify(cv.a, amb=(0.44, 0.52, 0.86), haze=hx('#243a78'), haze_t=0.22, keep=em.a)
-    r = Cv(w, h); r.a = out
-    return r
+    darken_emit(cv.a, em.a)
+    r = Cv(w, H); r.a = daylight_haze(cv.a, hx('#b7cdec'), 0.13)
+    return r, em
+
+
+# ---------------------------------------------------------------- trash (what the fisherman cleans up)
+def _finish(sp):
+    sp.hm[sp.c.alpha] = 1.0
+    outline(sp.c, OUT)
+    return sp
+
+
+def trash_bottle():
+    sp = Sprite(11, 18); c = sp.c
+    W, H = sp.w, sp.h
+    yy, xx = np.mgrid[0:H, 0:W]
+    body = m_rect(W, H, 3, 6, 7, 15)
+    neck = m_rect(W, H, 4, 3, 6, 5)
+    g = ramp('#1f8f7a', '#3fc7a6', '#a5f2dc')
+    c.paint(body | neck, g[1]); c.paint((body | neck) & (xx == 4), g[2]); c.paint(body & (xx == 7), g[0])
+    c.paint(m_rect(W, H, 3, 9, 7, 11), hx('#f2f6ff')); c.paint(m_rect(W, H, 3, 10, 7, 10), hx('#4a8fd0'))
+    c.paint(m_rect(W, H, 4, 1, 6, 2), hx('#2864a8'))
+    c.paint(m_rect(W, H, 3, 16, 7, 16), g[0])
+    return _finish(sp)
+
+
+def trash_can():
+    sp = Sprite(12, 13); c = sp.c
+    W, H = sp.w, sp.h
+    yy, xx = np.mgrid[0:H, 0:W]
+    b = m_poly(W, H, [(2, 4), (8, 2), (9.5, 10), (3.5, 11)])
+    r = ramp('#8e2230', '#d13b3b', '#f47a66')
+    c.paint(b, r[1]); c.paint(b & ~shift(b, 1, 0), r[2]); c.paint(b & ~shift(b, -1, 0), r[0])
+    c.paint(b & ((yy + xx // 3) % 5 == 2), hx('#f2f6ff'))
+    top = m_poly(W, H, [(2, 4), (8, 2), (8, 3), (2, 5)])
+    c.paint(top, hx('#c4cede'))
+    dent = m_rect(W, H, 5, 6, 6, 8) & b
+    c.paint(dent, r[0])
+    return _finish(sp)
+
+
+def trash_bag():
+    sp = Sprite(18, 15); c = sp.c
+    W, H = sp.w, sp.h
+    yy, xx = np.mgrid[0:H, 0:W]
+    b = m_poly(W, H, [(2, 13), (3, 7), (6, 4), (11, 4), (15, 8), (15.5, 13)])
+    r = ramp('#7f9fd0', '#c9dcf5', '#ffffff')
+    c.paint(b, r[1]); c.paint(b & ~shift(b, 0, 1), r[2]); c.paint(b & ~shift(b, 0, -1), r[0])
+    for (p0, p1) in (((6, 5), (5, 11)), ((10, 5), (12, 12)), ((8, 7), (8, 12))):
+        c.paint(m_line(W, H, p0, p1) & b, r[0])
+    for hx0 in (6, 10):
+        c.paint(m_rect(W, H, hx0, 1, hx0 + 1, 4), r[1]); c.px(hx0, 1, r[2])
+    c.paint(m_rect(W, H, 9, 8, 11, 9) & b, hx('#d13b3b'))
+    return _finish(sp)
+
+
+def trash_net():
+    sp = Sprite(28, 15); c = sp.c
+    W, H = sp.w, sp.h
+    yy, xx = np.mgrid[0:H, 0:W]
+    b = m_poly(W, H, [(2, 13), (4, 8), (9, 5), (16, 6), (22, 9), (25, 13)])
+    r = ramp('#125863', '#1fa39a', '#62e3c6')
+    c.paint(b, r[0])
+    mesh = b & (((xx + yy) % 4 == 0) | ((xx - yy) % 4 == 0))
+    c.paint(mesh, r[1]); c.paint(mesh & (yy < 8), r[2])
+    rope = m_capsule(W, H, (5, 11), (13, 7), 0.9) | m_capsule(W, H, (13, 7), (23, 12), 0.9)
+    c.paint(rope, hx('#e58a2e')); c.paint(rope & ((xx % 3) == 0), hx('#a85a1a'))
+    fl = m_ellipse(W, H, 21, 6, 2.6, 2.6)
+    c.paint(fl, hx('#f2a03a')); c.paint(fl & ~shift(fl, -1, 1), hx('#ffd27a')); c.paint(fl & ~shift(fl, 1, -1), hx('#b0601c'))
+    return _finish(sp)
+
+
+def trash_tire():
+    sp = Sprite(22, 19); c = sp.c
+    W, H = sp.w, sp.h
+    yy, xx = np.mgrid[0:H, 0:W]
+    o = m_ellipse(W, H, 10.5, 10, 9, 7.5); i_ = m_ellipse(W, H, 10.5, 10, 4.5, 3.4)
+    ring = o & ~i_
+    r = ramp('#14161f', '#2b2f3f', '#4a5068')
+    c.paint(ring, r[1]); c.paint(ring & ~shift(ring, 0, 1), r[2]); c.paint(ring & ~shift(ring, 0, -1), r[0])
+    c.paint(ring & ((xx + yy // 2) % 4 == 0) & ~m_ellipse(W, H, 10.5, 10, 7, 5.6), r[0])
+    sn = ring & (yy < 5) & ((xx > 5) & (xx < 16))
+    c.paint(sn, SNOW[2]); c.paint(shift(sn, 0, 1) & ring & ~sn, SNOW[1])
+    return _finish(sp)
+
+
+def trash_drum():
+    sp = Sprite(30, 19); c = sp.c
+    W, H = sp.w, sp.h
+    yy, xx = np.mgrid[0:H, 0:W]
+    b = m_poly(W, H, [(3, 6), (24, 3), (26, 14), (5, 17)])
+    r = ramp('#5e2f24', '#a5532f', '#d98a4a')
+    c.paint(b, r[1]); c.paint(b & ~shift(b, 0, 1) | (b & ~shift(b, 0, 2)), r[2]); c.paint(b & ~shift(b, 0, -1), r[0])
+    for xr in (8, 15, 21):
+        c.paint(b & (np.abs(xx - xr - (yy - 10) * 0.12) < 0.8), r[0])
+    rust = b & (vnoise2(W, H, 5, seed=4, octaves=2) > 0.62)
+    c.paint(rust, hx('#7a3a22'))
+    end = m_ellipse(W, H, 4.5, 11.5, 2.4, 5.6)
+    c.paint(end, hx('#3a2a2a')); c.paint(end & ~shift(end, 1, 0), hx('#6e4a3a'))
+    spill = m_ellipse(W, H, 11, 17, 9, 1.4)
+    c.paint(spill & ~b, hx('#20243a'))
+    return _finish(sp)
+
+
+TRASH = {'bottle': trash_bottle, 'can': trash_can, 'bag': trash_bag, 'net': trash_net, 'tire': trash_tire, 'drum': trash_drum}
+
+
+def fjord_debris(w=640, h=40, seed=77):
+    """Floating litter and an oily sheen on the fjord (fades away as the town gets cleaned)."""
+    rng = np.random.default_rng(seed)
+    cv = Cv(w, h)
+    cols = [hx('#d13b3b'), hx('#f2f6ff'), hx('#3fc7a6'), hx('#e58a2e'), hx('#2b2f3f'), hx('#f2c94c')]
+    for i in range(46):
+        x = int(rng.integers(4, w - 8)); y = int(4 + rng.random() ** 0.7 * (h - 8))
+        k = cols[int(rng.integers(0, len(cols)))]
+        ln = int(rng.integers(2, 6) * (0.6 + y / h))
+        cv.a[y, x:x + ln, :3] = k; cv.a[y, x:x + ln, 3] = 255
+        if rng.random() < 0.5:
+            cv.a[y - 1, x + 1:x + max(ln - 1, 2), :3] = k; cv.a[y - 1, x + 1:x + max(ln - 1, 2), 3] = 255
+        cv.a[y + 1, x:x + ln, :3] = hx('#1f5596'); cv.a[y + 1, x:x + ln, 3] = 150
+    for i in range(7):
+        x = int(rng.integers(10, w - 60)); y = int(rng.integers(8, h - 6)); ln = int(rng.integers(24, 60))
+        m = m_ellipse(w, h, x + ln / 2, y, ln / 2, 1.6)
+        yy, xx = np.mgrid[0:h, 0:w]
+        cv.paint(m & ((xx + yy) % 2 == 0), hx('#4a3a6a'), 150)
+        cv.paint(m & ((xx + yy) % 5 == 0), hx('#b06ad0'), 170)
+    return cv
 
 
 # ---------------------------------------------------------------- ground tiles
@@ -812,7 +959,10 @@ if __name__ == '__main__':
                rock(84, 44, 2), snow_pile(), sled()]:
         sheet.blit(sp.c, x, 250 - sp.h)
         x += sp.w + (0 if sp.w == 32 and sp.h in (32, 16) else 6)
-    sheet.blit(gen_far_town().a[:, :340], 6, 262)
-    sheet.blit(gen_mid_town().a[:, :340], 352, 215)
+    sheet.blit(gen_far_town()[0].a[:150, :340], 6, 262)
+    sheet.blit(gen_mid_town()[0].a[:210, :340], 352, 215)
+    x = 400
+    for k in TRASH:
+        sp = TRASH[k](); sheet.blit(sp.c, x, 205 - sp.h); x += sp.w + 6
     Image.fromarray(upscale(sheet.a, 2), 'RGBA').save(f'{out}/town_sheet.png')
     print('ok')

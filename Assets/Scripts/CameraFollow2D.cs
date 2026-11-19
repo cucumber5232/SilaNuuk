@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Camera che segue il protagonista con inerzia, guarda un po' avanti nella direzione di marcia,
 /// resta dentro i limiti del livello e si sposta su/giu' con W/S quando il personaggio e' fermo.
+/// In verticale sale solo quando il personaggio supera una certa altezza, cosi' il terreno resta inquadrato.
 /// </summary>
 [RequireComponent(typeof(Camera))]
 [DefaultExecutionOrder(50)]
@@ -19,6 +20,14 @@ public class CameraFollow2D : MonoBehaviour
     public float smoothTimeY = 0.22f;
     [Tooltip("Di quanto si sposta la camera tenendo W o S da fermi (unita')")]
     public float peekDistance = 1.6f;
+
+    [Header("Inseguimento verticale")]
+    [Tooltip("Quota del terreno: finche' il personaggio resta vicino a terra la camera non sale")]
+    public float groundY = 0f;
+    [Tooltip("Altezza sopra il terreno entro cui la camera resta ferma (unita')")]
+    public float verticalDeadZone = 1.7f;
+    [Tooltip("Quanto la camera segue oltre la zona morta (0 = mai, 1 = del tutto)")]
+    [Range(0f, 1f)] public float verticalFollow = 0.6f;
 
     [Header("Limiti del livello")]
     public bool useBounds = true;
@@ -78,7 +87,8 @@ public class CameraFollow2D : MonoBehaviour
         }
         Vector3 p = target.position;
         p.x += offset.x + aheadCurrent;
-        p.y += offset.y + peekCurrent;
+        float climb = Mathf.Max(0f, target.position.y - groundY - verticalDeadZone) * verticalFollow;
+        p.y = groundY + offset.y + climb + peekCurrent;
         return Clamp(p);
     }
 

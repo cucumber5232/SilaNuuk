@@ -1,4 +1,5 @@
-"""Protagonist: a young Greenlander in an orange parka with a fur hood and a teal scarf.
+"""Protagonist: an old Greenlandic fisherman - wool beanie with a pom-pom, grey beard, navy anorak with a
+patterned hem, striped scarf, olive trousers, tall boots and a canvas sack for the rubbish he collects.
 Procedurally posed so that every animation frame stays on-model."""
 import numpy as np
 from scipy import ndimage as ndi
@@ -9,43 +10,47 @@ G = 60            # y of the sole (feet rest on row G)
 CX = 30
 OUT = hx('#0d0f1f')
 
-PARKA = ramp('#5e1c2c', '#8f2a2e', '#cf4a32', '#f07b45', '#ffa869')
-FUR = ramp('#8c7a6c', '#b9a68c', '#e6d8bd', '#fff8e6')
-SKIN = ramp('#a35f49', '#d89670', '#f2be95')
-HAIR = ramp('#15101d', '#2b2034', '#463552')
-SCARF = ramp('#125863', '#1c8f8c', '#2fc4ae', '#8ef5d6')
-PANTS = ramp('#11162f', '#1c2348', '#2c376a', '#44538f')
-BOOT = ramp('#7d6f6a', '#b8a996', '#e4d7c0', '#fff6e6')
-MITT = ramp('#8a5216', '#c8882a', '#f0b942', '#ffe08a')
-SOLE = hx('#15101d')
+PARKA = ramp('#0f1736', '#1a2856', '#2a3f80', '#4260a8', '#6f8fd0')       # navy anorak
+FUR = ramp('#7a6a4a', '#b09058', '#d9b872', '#f2dc9c')                      # ochre trim
+TRIM_RED = hx('#b5433a')
+SKIN = ramp('#a56a4a', '#c98860', '#e2a57c')
+SCARF = ramp('#3d3a2a', '#6b6444', '#9a9068', '#d6cdaa')                    # striped wool scarf
+PANTS = ramp('#22231a', '#3a3a26', '#555434', '#75734a')                    # olive trousers
+BOOT = ramp('#15110f', '#2a221c', '#40342a', '#5a4a3c')                     # tall dark boots
+BOOT_CUFF = ramp('#8f866f', '#c9bfa6', '#ece4cf')
+MITT = ramp('#4f463b', '#7d6f5d', '#a39279', '#c9b99f')                     # knitted mittens
+SACK = ramp('#6e5f44', '#9a8660', '#c4ae80')
+SOLE = hx('#0d0a09')
 
 HEAD = [
-    "......hhhHHH.....",
-    "....hhhhhHHHHH...",
-    "...hhhhhhhHHfFF..",
-    "..dhhhhhhhffFFFF.",
-    "..dhhhhhhffFFFFFF",
-    ".ddhhhhhffgkkkkfF",
-    ".ddhhhhffkkkKKkgF",
-    ".ddhhhhfgkSSSSSgF",
-    ".ddhhhhfgkSeSeSgF",
-    ".ddhhhhfgsSeSeSgf",
-    ".ddhhhhfgscSSSsgf",
-    ".dddhhhffgsSmSgff",
-    "..ddhhhhffgggfffg",
-    "..dddhhhhfffffgg.",
-    "...ddddhhhgggg...",
-    ".....dddddd......",
+    "..oOo............",
+    ".oOOOo...........",
+    "..oOoBBBBBB......",
+    "....BBbbbbbbB....",
+    "...BbbbbbbbbbB...",
+    "..BbbbbbbbbbbbB..",
+    "..BppbppbppbppB..",
+    "..BbbbbbbbbbbbB..",
+    "..hhsSSSSSSSSs...",
+    "..hhsSkkSSkkSs...",
+    "...hsSeSSSeSSn...",
+    "...wsScSSSSSnn...",
+    "...wwWWWmmWWW....",
+    "...wwWWWWWWWW....",
+    "....gwWWWWWWg....",
+    ".....gwwWWwg.....",
+    ".......ggg.......",
 ]
 HEAD_COL = {
-    'H': PARKA[3], 'h': PARKA[2], 'd': PARKA[1],
-    'F': FUR[3], 'f': FUR[2], 'g': FUR[1],
-    'S': SKIN[2], 's': SKIN[1], 't': SKIN[0],
-    'k': HAIR[1], 'K': HAIR[2],
-    'e': hx('#1a1226'), 'w': hx('#ffffff'), 'm': hx('#b0584e'), 'c': hx('#f09a86'),
+    'B': hx('#22263a'), 'b': hx('#3a4160'), 'p': hx('#d9cdb4'),
+    'o': hx('#a8875f'), 'O': hx('#d9bf9c'),
+    'S': SKIN[2], 's': SKIN[1], 't': SKIN[0], 'n': hx('#c07a58'), 'c': hx('#e58f78'),
+    'W': hx('#f4f4f0'), 'w': hx('#cdd2dc'), 'g': hx('#959eb3'),
+    'h': hx('#b5bcc9'), 'k': hx('#7d8598'),
+    'e': hx('#15101d'), 'm': hx('#8a4a3a'),
 }
-HEAD_Z = {'H': 3, 'h': 3, 'd': 3, 'F': 4.5, 'f': 4, 'g': 4, 'S': 2.5, 's': 2.5, 't': 2.5, 'k': 3, 'K': 3,
-          'e': 2.3, 'w': 2.5, 'm': 2.4, 'c': 2.5}
+HEAD_Z = {k: 3.0 for k in HEAD_COL}
+HEAD_Z.update({'W': 3.6, 'w': 3.4, 'g': 3.2, 'n': 3.8, 'o': 3.5, 'O': 3.8, 'p': 3.3})
 for r in HEAD:
     assert len(r) == 17, (r, len(r))
 
@@ -87,26 +92,21 @@ class Fig:
 
 
 def boot(fig, ankle, toe_dir=1.0, pitch=0.0, dark=False):
-    """Soft kamik-style boot. ankle = joint position; sole sits ~3px below."""
+    """Tall dark boot with a knitted cuff. ankle = joint position; sole sits ~3px below."""
     ax, ay = ankle
     c = fig.c
     b = BOOT[0:3] if dark else BOOT[1:4]
-    # shaft
-    shaft = m_capsule(CW, CH, (ax, ay - 1.2), (ax, ay + 1.0), 2.2)
-    # foot
-    tx = ax + 3.6 * toe_dir * np.cos(pitch); ty = ay + 1.6 + 3.6 * np.sin(pitch)
-    foot = m_capsule(CW, CH, (ax - 0.4 * toe_dir, ay + 1.4), (tx, ty), 1.9)
+    shaft = m_capsule(CW, CH, (ax, ay - 3.2), (ax, ay + 1.0), 2.3)
+    tx = ax + 3.8 * toe_dir * np.cos(pitch); ty = ay + 1.6 + 3.8 * np.sin(pitch)
+    foot = m_capsule(CW, CH, (ax - 0.4 * toe_dir, ay + 1.4), (tx, ty), 2.0)
     m = shaft | foot
     fig.part(m, b, z=1.5 if dark else 3.0, sep=PANTS[0])
-    # sole: lowest row of the foot
     low = foot & ~shift(foot, 0, -1)
     c.paint(low, SOLE)
-    # red band at the top of the shaft
     yy, xx = np.mgrid[0:CH, 0:CW]
-    band = shaft & (yy == int(round(ay - 2)))
-    c.paint(band, hx('#8e2a34') if dark else hx('#d0453c'))
-    band2 = shaft & (yy == int(round(ay - 3)))
-    c.paint(band2, b[2])
+    cuff = shaft & (yy <= int(round(ay - 4))) & (yy >= int(round(ay - 5)))
+    cc = BOOT_CUFF[0:2] if dark else BOOT_CUFF[1:3]
+    c.paint(cuff, cc[0]); c.paint(cuff & (yy == int(round(ay - 5))), cc[1])
 
 
 def leg(fig, hip, foot, dark=False, bend=1, toe_pitch=0.0):
@@ -141,42 +141,52 @@ def scarf_tail(fig, pts):
     n = len(pts)
     whole = np.zeros((CH, CW), bool)
     for i in range(n - 1):
-        r0 = 1.9 - 0.7 * i / (n - 1); r1 = 1.9 - 0.7 * (i + 1) / (n - 1)
-        whole |= m_capsule(CW, CH, pts[i], pts[i + 1], r0, r1)
+        whole |= m_capsule(CW, CH, pts[i], pts[i + 1], 1.7, 1.5)
     c.paint(whole, SCARF[1])
     c.paint(whole & ~shift(whole, 0, 1), SCARF[2])
     c.paint(whole & ~shift(whole, 0, -1), SCARF[0])
-    # stripes near the tip
-    for k in (n - 2, n - 3):
-        if k > 1:
-            m = m_capsule(CW, CH, pts[k], pts[k], 1.6) & whole
-            c.paint(m, SCARF[3])
+    for k in range(1, n):
+        if k % 2 == 0:
+            c.paint(m_capsule(CW, CH, pts[k], pts[k], 1.5) & whole, SCARF[3])
     fig.hm[whole] = 0.2 + dome(whole, 2)[whole]
     return whole
 
 
+def sack(fig, sh):
+    """Canvas sack carried on the back."""
+    sx, sy = sh
+    m = m_ellipse(CW, CH, sx - 6.4, sy + 6.5, 4.4, 5.8) | m_ellipse(CW, CH, sx - 5.6, sy + 1.2, 2.0, 1.6)
+    fig.part(m, SACK, z=1.2, r_dome=4, hi=1, sh=1)
+    c = fig.c
+    yy, xx = np.mgrid[0:CH, 0:CW]
+    c.paint(m & (yy == int(round(sy + 2))), SACK[0])
+    c.paint(m & ((xx + yy) % 5 == 0) & (yy > sy + 3), SACK[0])
+
+
 def torso(fig, hip, sh, squash=0):
-    """Parka body from shoulders to hem. hip/sh are centre points."""
+    """Anorak body from shoulders to hem. hip/sh are centre points."""
     c = fig.c
     hx0, hy = hip; sx, sy = sh
-    hem_y = hy + 2.5
-    pts = [(sx - 5.2, sy), (sx + 4.4, sy), (sx + 5.8, sy + 4), (hx0 + 6.4, hem_y), (hx0 - 6.2, hem_y), (sx - 6.0, sy + 4)]
-    m = m_poly(CW, CH, pts) | m_capsule(CW, CH, (sx - 2.5, sy + 1), (sx + 2.0, sy + 1), 3.0)
+    hem_y = hy + 3.0
+    pts = [(sx - 5.8, sy), (sx + 5.0, sy), (sx + 6.6, sy + 4), (hx0 + 7.0, hem_y), (hx0 - 6.8, hem_y), (sx - 6.6, sy + 4)]
+    m = m_poly(CW, CH, pts) | m_capsule(CW, CH, (sx - 3.0, sy + 1), (sx + 2.6, sy + 1), 3.2)
     yy, xx = np.mgrid[0:CH, 0:CW]
     fig.part(m, PARKA[1:4], z=3.0, r_dome=5, hi=1, sh=2, sep=PANTS[0])
-    # back shading and belly highlight
-    back = m & (xx <= np.interp(yy, [sy, hem_y], [sx - 4.2, hx0 - 4.4]))
+    back = m & (xx <= np.interp(yy, [sy, hem_y], [sx - 4.6, hx0 - 4.8]))
     c.paint(back, PARKA[1])
     c.paint(m & ~shift(m, 1, 0) & (yy > sy + 2), PARKA[3])
-    # hem band (traditional trim)
+    # embroidered yoke under the scarf
+    yoke = m & (np.abs(yy - (sy + 3.5 + np.abs(xx - (sx + 1.0)) * 0.55)) < 0.6) & (np.abs(xx - (sx + 1.0)) < 5)
+    c.paint(yoke, FUR[2])
+    # patterned hem band
     hem_rows = m & (yy >= int(round(hem_y)) - 2)
     c.paint(hem_rows, FUR[2])
     c.paint(hem_rows & ~shift(hem_rows, 0, 1), FUR[1])
-    c.paint(hem_rows & (yy == int(round(hem_y)) - 2) & (xx % 2 == 0), SCARF[2])
+    c.paint(hem_rows & (yy == int(round(hem_y)) - 2) & (xx % 2 == 0), TRIM_RED)
     c.paint(m & (yy == int(round(hem_y)) - 3), PARKA[1])
-    # pocket
-    pk = m_rect(CW, CH, hx0 + 0, hy - 4, hx0 + 3, hy - 3) & m
-    c.paint(pk, PARKA[1])
+    # sack strap across the chest
+    strap = m & (np.abs((xx - (sx - 4)) - (yy - (sy + 1)) * 0.9) < 0.7) & (yy < hem_y - 4)
+    c.paint(strap, SACK[1])
     fig.hm[hem_rows] += 0.6
     return m
 
@@ -193,7 +203,7 @@ def head(fig, cx, top):
             if 0 <= x < CW and 0 <= y < CH:
                 hm_mask[y, x] = True
     ring = ndi.binary_dilation(hm_mask) & ~hm_mask & c.alpha
-    c.paint(ring, PARKA[0])
+    c.paint(ring, hx('#0d0f1f'))
     for j, row in enumerate(HEAD):
         for i, ch_ in enumerate(row):
             if ch_ == '.':
@@ -224,8 +234,8 @@ def draw(pose):
     shy = hipy - 11 + pose.get('sh_dy', 0)
     hdx, hdy = pose.get('head', (0, 0))
     head_cx = shx + 1.0 + hdx + lean * 0.35
-    head_top = shy - 13.5 + hdy
-    nape = (head_cx - 5.0, shy + 0.5)
+    head_top = shy - 15.0 + hdy
+    nape = (head_cx - 4.5, shy + 0.8)
     # scarf tail (behind everything)
     pts = [nape] + [(nape[0] + dx, nape[1] + dy) for dx, dy in pose['scarf']]
     scarf_tail(f, pts)
@@ -235,6 +245,7 @@ def draw(pose):
     fb = pose['legB']; ff = pose['legF']
     leg(f, (hipx + 1.0, hipy), (hipx + fb[0], G + fb[1]), dark=True, bend=pose.get('bendB', 1), toe_pitch=pose.get('pitchB', 0))
     leg(f, (hipx - 1.0, hipy), (hipx + ff[0], G + ff[1]), dark=False, bend=pose.get('bendF', 1), toe_pitch=pose.get('pitchF', 0))
+    sack(f, (shx, shy))
     torso(f, (hipx, hipy), (shx, shy))
     head(f, head_cx, head_top)
     neck_wrap(f, shx + lean * 0.2, shy - 0.2)
@@ -244,11 +255,11 @@ def draw(pose):
 
 
 # ---------------------------------------------------------------- animations
-def scarf_run(phase, amp=1.6, droop=0.35, seg=2.7, n=6, lift=0.0):
+def scarf_run(phase, amp=1.2, droop=0.45, seg=2.3, n=3, lift=0.0):
     return [(-k * seg, np.sin(phase + k * 0.9) * amp * (0.4 + k / n) + k * droop - lift * k) for k in range(1, n + 1)]
 
 
-def scarf_hang(phase, n=6):
+def scarf_hang(phase, n=3):
     return [(-1.2 - k * 0.55 + np.sin(phase + k * 0.7) * 0.5 * (k / n), k * 2.3) for k in range(1, n + 1)]
 
 
@@ -286,27 +297,27 @@ def run(i, n=8, stride=7.0, lift=5.0, lean=2.2, arm_amp=6.0, sprint=False):
                 legF=(ffx, ffy), legB=(fbx, fby), pitchF=pf, pitchB=pb,
                 armF=hand(ph + np.pi), armB=hand(ph), bendArmF=-1, bendArmB=-1,
                 scarf=scarf_run(ph * 2 + i, amp=1.2 if sprint else 1.7, droop=0.1 if sprint else 0.4, seg=3.1 if sprint else 2.6,
-                                n=7 if sprint else 6))
+                                n=3))
 
 
 def jump(i):
     if i == 0:      # rising
         return dict(hip=(0, -1), lean=1.2, head=(0.2, -1), legF=(5.0, -6.5), legB=(-3.5, -1.0), pitchF=0.2, pitchB=0.9,
-                    armF=(7.0, 2.5), armB=(-5.0, 5.5), scarf=[(-k * 1.3, k * 2.2) for k in range(1, 7)])
+                    armF=(7.0, 2.5), armB=(-5.0, 5.5), scarf=[(-k * 1.3, k * 2.2) for k in range(1, 4)])
     return dict(hip=(0, -1), lean=0.8, head=(0.2, 0), legF=(4.0, -5.0), legB=(-1.0, -3.5), pitchF=0.3, pitchB=0.6,   # apex
-                armF=(7.5, 4.0), armB=(-6.0, 4.0), scarf=[(-k * 2.2, k * 0.9 + np.sin(k) * 0.6) for k in range(1, 7)])
+                armF=(7.5, 4.0), armB=(-6.0, 4.0), scarf=[(-k * 2.2, k * 0.9 + np.sin(k) * 0.6) for k in range(1, 4)])
 
 
 def fall(i):
     w = 0.8 if i == 0 else -0.8
     return dict(hip=(0, 0), lean=0.4, head=(0.2, 0), legF=(3.5, -2.0), legB=(-3.0, -3.0), pitchF=0.7, pitchB=0.9,
                 armF=(8.0, 1.5 + w), armB=(-7.0, 1.0 - w), bendArmF=-1, bendArmB=1,
-                scarf=[(-k * 1.5 + np.sin(k + i * 2) * 0.9, -k * 2.0) for k in range(1, 7)])
+                scarf=[(-k * 1.5 + np.sin(k + i * 2) * 0.9, -k * 2.0) for k in range(1, 4)])
 
 
 def land():
     return dict(hip=(0, 3), lean=1.6, sh_dy=1, head=(0.3, 1), legF=(-3.0, 0), legB=(4.0, 0), bendF=1, bendB=1,
-                armF=(4.5, 7.0), armB=(-2.0, 8.0), scarf=[(-k * 1.6, k * 1.4 - (k ** 1.3) * 0.5) for k in range(1, 7)])
+                armF=(4.5, 7.0), armB=(-2.0, 8.0), scarf=[(-k * 1.6, k * 1.4 - (k ** 1.3) * 0.5) for k in range(1, 4)])
 
 
 ANIMS = {

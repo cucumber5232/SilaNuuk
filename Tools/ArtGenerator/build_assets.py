@@ -4,13 +4,13 @@ import numpy as np
 from scipy import ndimage as ndi
 from PIL import Image
 from pix import *
-import gen_bg, gen_town, gen_char
+import gen_bg, gen_town, gen_char, gen_dog
 
 PPU = 32.0
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '../out'
 ART = os.path.join(ROOT, 'Assets', 'Art')
 PREV = os.path.join(ROOT, 'preview')
-for d in ('Backgrounds', 'Player', 'Tiles', 'Props', 'FX'):
+for d in ('Backgrounds', 'Player', 'Dog', 'Trash', 'Tiles', 'Props', 'FX'):
     os.makedirs(os.path.join(ART, d), exist_ok=True)
 os.makedirs(PREV, exist_ok=True)
 
@@ -58,14 +58,26 @@ def add_sp(name, sp, strength=1.0, **kw):
 
 # ------------------------------------------------------------------ generate
 print('backgrounds...')
-add('Backgrounds/sky', gen_bg.gen_sky(), pivot='c', crop=False)
+add('Backgrounds/sky_night', gen_bg.gen_sky(), pivot='c', crop=False)
+add('Backgrounds/sky_dusk', gen_bg.gen_sky_dusk(), pivot='c', crop=False)
+add('Backgrounds/sky_day', gen_bg.gen_sky_day(), pivot='c', crop=False)
+add('Backgrounds/sun', gen_bg.gen_sun(), pivot='c', crop=False)
+add('Backgrounds/moon', gen_bg.gen_moon(), pivot='c', crop=False)
+for i, (cw_, ch_) in enumerate(((150, 46), (210, 58), (110, 36))):
+    add(f'Backgrounds/cloud_{i}', gen_bg.gen_cloud(cw_, ch_, seed=50 + i), pivot='c', crop=False)
 add('Backgrounds/aurora_a', gen_bg.gen_aurora(960, 300, seed=11, strength=1.35), pivot='c', crop=False)
 add('Backgrounds/aurora_b', gen_bg.gen_aurora(960, 300, seed=23, strength=1.0, n_ribbons=2), pivot='c', crop=False)
 add('Backgrounds/mount_far', gen_bg.gen_mountains(1280, 220, seed=9, far=True), pivot=(640, 0), crop=False)
 add('Backgrounds/mount_near', gen_bg.gen_mountains(1280, 220, seed=5), pivot=(640, 0), crop=False)
-add('Backgrounds/fjord', gen_bg.gen_fjord(1280, 110), pivot=(640, 110), crop=False)
-add('Backgrounds/town_far', gen_town.gen_far_town(), pivot=(0, 0), crop=False)
-add('Backgrounds/town_mid', gen_town.gen_mid_town(), pivot=(0, 0), crop=False)
+fj = gen_bg.gen_fjord(1280, 110)
+add('Backgrounds/fjord', fj, pivot=(640, fj.h), crop=False)
+add('Backgrounds/fjord_debris', gen_town.fjord_debris(), pivot=(0, 40), crop=False)
+tf, tf_e = gen_town.gen_far_town()
+add('Backgrounds/town_far', tf, pivot=(0, gen_town.BG_PAD), crop=False)
+add('Backgrounds/town_far_lights', tf_e, pivot=(0, gen_town.BG_PAD), crop=False)
+tm, tm_e = gen_town.gen_mid_town()
+add('Backgrounds/town_mid', tm, pivot=(0, gen_town.BG_PAD), crop=False)
+add('Backgrounds/town_mid_lights', tm_e, pivot=(0, gen_town.BG_PAD), crop=False)
 
 print('props...')
 HOUSES = [
@@ -78,6 +90,7 @@ HOUSES = [
 HOUSE_LIGHTS = {}
 for name, spec in HOUSES:
     sp = gen_town.house(**spec)
+    gen_town.darken_emit(sp.c.a, sp.e.a)
     it = add_sp(name, sp, 0.9, cut_bottom=1)
     lab, n = ndi.label(it['e'][..., 3] > 0) if it['e'] is not None else (None, 0)
     pts = []
@@ -87,6 +100,7 @@ for name, spec in HOUSES:
     HOUSE_LIGHTS[name] = pts
 
 lamp = gen_town.lamp_post()
+gen_town.darken_emit(lamp.c.a, lamp.e.a)
 it = add_sp('Props/lamp', lamp, 1.0, cut_bottom=1)
 lx, ly = lamp.meta['light']
 LAMP_LIGHT = ((lx - it['off'][0] + 0.5 - it['pivot'][0]) / PPU, (it['h'] + 1 - (ly - it['off'][1])) / PPU)
@@ -154,6 +168,16 @@ PLAYER_PIVOT = (gen_char.CX + 0.5, gen_char.CH - (gen_char.G + 1))
 for nme, f in frames.items():
     add(f'Player/{nme}', f.c, normal_from_height(f.hm, f.c.alpha, 0.85), pivot=PLAYER_PIVOT, crop=False)
 
+print('dog, trash...')
+DOG_PIVOT = (22.5, gen_dog.DH - (gen_dog.DG + 1))
+for nme, f in gen_dog.dog_frames().items():
+    add(f'Dog/{nme}', f.c, normal_from_height(f.hm, f.c.alpha, 0.8), pivot=DOG_PIVOT, crop=False)
+for k, fn in gen_town.TRASH.items():
+    add_sp(f'Trash/{k}', fn(), 0.8, cut_bottom=1)
+rain = np.zeros((2, 2, 4), np.uint8); rain[:, :, :3] = (214, 232, 255); rain[:, :, 3] = 255
+add('FX/raindrop', rain, pivot='c', crop=False)
+sh_small = gen_town.blob_shadow(20, 6)
+add('FX/blob_shadow_small', sh_small, pivot='c', crop=False)
 add('FX/blob_shadow', gen_town.blob_shadow(), pivot='c', crop=False)
 add('FX/glow', gen_town.light_glow(24), pivot='c', crop=False)
 add('FX/snowflake', gen_town.snowflake(), pivot='c', crop=False)
@@ -187,16 +211,28 @@ def scr_y(py_from_top):   # screen px from top (270 view) -> world y at rest
 
 
 HOR = 150
-backdrop('Backgrounds/sky', CAM0[0], scr_y(HOR) + (gen_bg.HORIZON - 270) / PPU, -100, 1.0, 1.0)
+SKY_Y = scr_y(HOR) + (gen_bg.HORIZON - 270) / PPU
+backdrop('Backgrounds/sky_night', CAM0[0], SKY_Y, -100, 1.0, 1.0, group='SkyNight')
+backdrop('Backgrounds/sky_dusk', CAM0[0], SKY_Y, -99, 1.0, 1.0, group='SkyDusk')
+backdrop('Backgrounds/sky_day', CAM0[0], SKY_Y, -98, 1.0, 1.0, group='SkyDay')
+backdrop('Backgrounds/moon', CAM0[0] - 4, scr_y(40), -97, 1.0, 1.0, group='Moon')
+backdrop('Backgrounds/sun', CAM0[0] + 4, scr_y(40), -97, 1.0, 1.0, group='Sun')
 backdrop('Backgrounds/aurora_b', CAM0[0] + 3, scr_y(52), -96, 0.985, 1.0, group='Aurora', alpha=0.7)
 backdrop('Backgrounds/aurora_a', CAM0[0] - 1, scr_y(70), -95, 0.97, 1.0, group='Aurora')
+CLOUDS = [(0, -19.0, 30), (1, -9.5, 64), (2, -1.0, 22), (0, 6.5, 84), (1, 15.0, 40), (2, 21.0, 96), (0, -15.0, 104), (2, 10.0, 56)]
+for ci, cx_, cy_ in CLOUDS:
+    backdrop(f'Backgrounds/cloud_{ci}', CAM0[0] + cx_, scr_y(cy_), -93, 0.96, 1.0, group='Clouds', alpha=0.9)
 backdrop('Backgrounds/mount_far', CAM0[0] + 6, scr_y(HOR + 2), -90, 0.95, 0.97)
 backdrop('Backgrounds/mount_near', CAM0[0] + 1.5, scr_y(HOR + 8), -88, 0.90, 0.95)
 backdrop('Backgrounds/fjord', CAM0[0], scr_y(HOR), -85, 0.86, 0.94)
 for i in range(-1, 3):
+    backdrop('Backgrounds/fjord_debris', -8 + i * 20.0, scr_y(HOR + 3), -84, 0.86, 0.94, group='Pollution')
+for i in range(-1, 3):
     backdrop('Backgrounds/town_far', -6 + i * 20.0, scr_y(248), -80, 0.72, 0.9)
+    backdrop('Backgrounds/town_far_lights', -6 + i * 20.0, scr_y(248), -79, 0.72, 0.9, group='NightGlow')
 for i in range(-1, 4):
     backdrop('Backgrounds/town_mid', -9 + i * 20.0, scr_y(254), -70, 0.46, 0.8)
+    backdrop('Backgrounds/town_mid_lights', -9 + i * 20.0, scr_y(254), -69, 0.46, 0.8, group='NightGlow')
 
 # ground
 x = -24.0; i = 0
@@ -249,39 +285,66 @@ S('Tiles/plat_wood_3', 58.6, 2.9, 2, col=(3.0, 0.25, 0, -0.125), group='Solid', 
 for sx_, nm in ((6.4, 'b'), (21.0, 'a'), (30.2, 'b'), (45.4, 'a'), (57.0, 'b')):
     S(f'Props/snowpile_{nm}', sx_, -0.12, 14, group='Foreground')
 
+# rubbish to clean up: (kind, x, y of the surface it lies on)
+TRASH = [
+    ('bottle', 2.0, 0), ('bag', 5.4, 0), ('can', 7.3, 0), ('can', 8.6, 0.80), ('net', 10.4, 0), ('bottle', 12.3, 0),
+    ('can', 12.0, 1.55), ('bag', 14.2, 1.55), ('tire', 15.8, 0), ('bottle', 18.4, 1.58), ('can', 20.2, 0), ('bag', 22.6, 0),
+    ('net', 24.3, 1.10), ('drum', 27.4, 0), ('bottle', 29.6, 0), ('can', 31.0, 0), ('bottle', 31.6, 1.9), ('bag', 34.4, 1.9),
+    ('tire', 36.0, 0), ('can', 38.4, 3.3), ('bag', 41.4, 0), ('can', 43.2, 0.72), ('net', 45.2, 0), ('bottle', 48.4, 0),
+    ('drum', 52.0, 0), ('net', 53.2, 1.6), ('can', 55.4, 1.6), ('bag', 57.2, 0), ('bottle', 58.6, 2.9), ('net', 60.4, 0),
+    ('tire', 62.4, 0), ('can', 63.2, 0),
+]
+DOG_START = (PLAYER_START[0] - 1.3, 0.0)
+
 GLOBAL_LIGHT = dict(color=(0.50, 0.60, 1.0), intensity=0.62)
 AURORA_LIGHTS = [dict(x=xx_, y=11.0, color=(0.35, 1.0, 0.75), intensity=0.38, inner=4.0, outer=17.0) for xx_ in (8, 30, 52)]
 
 
 # ------------------------------------------------------------------ preview renderer (approximates URP 2D lighting)
-def render(cam=(7.5, 2.9), player=None, view=(480, 270), bloom=True):
+TOD = {
+    'night': dict(glob=(0.50, 0.60, 1.0), gi=0.62, tint=(0.36, 0.45, 0.80), dusk=0.0, day=0.0, night=1.0),
+    'dusk': dict(glob=(1.0, 0.74, 0.62), gi=0.85, tint=(1.0, 0.72, 0.64), dusk=1.0, day=0.12, night=0.4),
+    'day': dict(glob=(1.0, 0.98, 0.95), gi=0.96, tint=(1.0, 1.0, 1.0), dusk=0.0, day=1.0, night=0.0),
+}
+
+
+def render(cam=(7.5, 2.9), player=None, view=(480, 270), bloom=True, tod='night', dog=None, trash=True):
+    T = TOD[tod]
     VW, VH = view
     col = np.zeros((VH, VW, 3), float)
     yy, xx = np.mgrid[0:VH, 0:VW]
-    wx = cam[0] + (xx + 0.5 - VW / 2) / PPU
-    wy = cam[1] - (yy + 0.5 - VH / 2) / PPU
     draws = []
     for s in SPR:
         draws.append((s['order'], s))
+
+    def extra(sprite, x, y, order, lit=True, flip=False):
+        draws.append((order, dict(sprite=sprite, x=x, y=y, order=order, lit=lit, emit='', px=0, py=0, alpha=1, tint=(1, 1, 1),
+                                  flip=flip, group='Extra')))
+    if trash:
+        for k, tx, ty in TRASH:
+            extra('Trash/' + k, tx, ty, 6)
     if player is not None:
-        draws.append((10, dict(sprite=player[0], x=player[1], y=player[2] - 2 / PPU, order=10, lit=True, emit='', px=0, py=0,
-                               alpha=1, tint=(1, 1, 1), flip=player[3] if len(player) > 3 else False, group='Player')))
-        draws.append((5, dict(sprite='FX/blob_shadow', x=player[1], y=player[4] if len(player) > 4 else 0.0, order=5, lit=False, emit='', px=0,
-                              py=0, alpha=1, tint=(1, 1, 1), flip=False, group='Player')))
+        extra(player[0], player[1], player[2] - 2 / PPU, 10, flip=player[3] if len(player) > 3 else False)
+        extra('FX/blob_shadow', player[1], player[4] if len(player) > 4 else 0.0, 5, lit=False)
+    if dog is not None:
+        extra(dog[0], dog[1], dog[2] - 1 / PPU, 9)
+        extra('FX/blob_shadow_small', dog[1], dog[2], 5, lit=False)
     draws.sort(key=lambda t: t[0])
     lights = list(LIGHTS)
+    night = T['night']
 
     def light_at(sx0, sy0, w, h, normal):
-        """Light colour for a sprite rect (screen px)."""
         ys = np.arange(sy0, sy0 + h); xs = np.arange(sx0, sx0 + w)
         X, Y = np.meshgrid(xs, ys)
         WX = cam[0] + (X + 0.5 - VW / 2) / PPU
         WY = cam[1] - (Y + 0.5 - VH / 2) / PPU
-        acc = np.zeros((h, w, 3)) + np.array(GLOBAL_LIGHT['color']) * GLOBAL_LIGHT['intensity']
+        acc = np.zeros((h, w, 3)) + np.array(T['glob']) * T['gi']
+        if night <= 0.01:
+            return acc
         if normal is not None:
             n = normal[..., :3].astype(float) / 255 * 2 - 1
-        for L in lights + [dict(kind=1, x=a['x'], y=a['y'], color=a['color'], intensity=a['intensity'], inner=a['inner'],
-                                outer=a['outer'], falloff=0.9) for a in AURORA_LIGHTS]:
+        for L in lights + [dict(kind=1, x=a_['x'], y=a_['y'], color=a_['color'], intensity=a_['intensity'], inner=a_['inner'],
+                                outer=a_['outer'], falloff=0.9) for a_ in AURORA_LIGHTS]:
             dx = L['x'] - WX; dy = L['y'] - WY
             d = np.sqrt(dx * dx + dy * dy)
             if d.min() > L['outer']:
@@ -293,7 +356,7 @@ def render(cam=(7.5, 2.9), player=None, view=(480, 270), bloom=True):
                 ln = np.sqrt(dx * dx + dy * dy + dz * dz)
                 ndl = np.clip((n[..., 0] * dx + n[..., 1] * dy + n[..., 2] * dz) / ln, 0, 1)
                 att = att * ndl * 1.25
-            acc += att[..., None] * np.array(L['color']) * L['intensity']
+            acc += att[..., None] * np.array(L['color']) * L['intensity'] * night
         return acc
 
     def put(arr, sx0, sy0, mul=None, alpha=1.0, add=False):
@@ -326,28 +389,37 @@ def render(cam=(7.5, 2.9), player=None, view=(480, 270), bloom=True):
         sy0 = int(round(VH / 2 - (py_ - cam[1]) * PPU - (it['h'] - it['pivot'][1])))
         if sx0 > VW or sy0 > VH or sx0 + it['w'] < 0 or sy0 + it['h'] < 0:
             continue
+        g = s['group']
         if s['lit']:
             put(a, sx0, sy0, mul=light_at(sx0, sy0, it['w'], it['h'], n), alpha=s['alpha'])
-            if e is not None:
-                put(e, sx0, sy0)
+            if e is not None and night > 0.01:
+                put(e, sx0, sy0, alpha=night)
         else:
-            put(a * np.array(list(s['tint']) + [1.0]), sx0, sy0, alpha=s['alpha'])
-    # glow sprites
-    g = LIB['FX/glow']['a']
-    for L in LIGHTS:
-        if L.get('glow', 0) > 0:
-            k = L['glow']
-            size = int(48 * k)
-            gi = np.array(Image.fromarray(g).resize((size, size), Image.NEAREST)).astype(float)
-            gi[..., :3] = np.array(L['color']) * 255
-            sx0 = int(round((L['x'] - cam[0]) * PPU + VW / 2 - size / 2)); sy0 = int(round(VH / 2 - (L['y'] - cam[1]) * PPU - size / 2))
-            put(gi, sx0, sy0, alpha=0.30, add=True)
+            alpha = s['alpha']; tint = (1, 1, 1)
+            if g == 'SkyDusk': alpha *= T['dusk']
+            elif g == 'SkyDay': alpha *= T['day']
+            elif g in ('Aurora', 'NightGlow', 'Moon'): alpha *= night
+            elif g == 'Sun': alpha *= max(T['day'], T['dusk'] * 0.8)
+            elif g in ('Backdrop', 'Clouds', 'Pollution'): tint = T['tint']
+            elif g == 'Extra': tint = (1, 1, 1)
+            if alpha <= 0.01:
+                continue
+            put(a * np.array(list(tint) + [1.0]), sx0, sy0, alpha=alpha)
+    if night > 0.01:
+        g = LIB['FX/glow']['a']
+        for L in LIGHTS:
+            if L.get('glow', 0) > 0:
+                k = L['glow']
+                size = 96 if k >= 1.5 else 48
+                gi = np.array(Image.fromarray(g).resize((size, size), Image.NEAREST)).astype(float)
+                gi[..., :3] = np.array(L['color']) * 255
+                sx0 = int(round((L['x'] - cam[0]) * PPU + VW / 2 - size / 2)); sy0 = int(round(VH / 2 - (L['y'] - cam[1]) * PPU - size / 2))
+                put(gi, sx0, sy0, alpha=0.28 * night, add=True)
     out = col
     if bloom:
-        br = np.clip(out - 0.82, 0, None)
-        bl = ndi.gaussian_filter(br, (5, 5, 0)) * 1.6 + ndi.gaussian_filter(br, (14, 14, 0)) * 1.2
+        br = np.clip(out - 0.98, 0, None)
+        bl = ndi.gaussian_filter(br, (5, 5, 0)) * 1.2 + ndi.gaussian_filter(br, (14, 14, 0)) * 0.8
         out = out + bl
-    # vignette
     d = np.sqrt(((xx - VW / 2) / (VW / 2)) ** 2 + ((yy - VH / 2) / (VH / 2)) ** 2)
     out = out * (1 - 0.22 * np.clip(d - 0.55, 0, 1))[..., None]
     out = np.clip(out, 0, 1)
@@ -389,6 +461,7 @@ def emit_cs(path):
     A('    public static readonly Color GlobalLightColor = new Color(%s, %s, %s, 1f);' % tuple(f(c) for c in GLOBAL_LIGHT['color']))
     A('    public const float GlobalLightIntensity = %s;' % f(GLOBAL_LIGHT['intensity']))
     A('    public static readonly Vector2 PlayerPivotPixels = new Vector2(%s, %s);' % (f(PLAYER_PIVOT[0]), f(PLAYER_PIVOT[1])))
+    A('    public static readonly Vector2 DogStart = new Vector2(%s, %s);' % (f(DOG_START[0]), f(DOG_START[1])))
     A('')
     A('    public struct Art')
     A('    {')
@@ -408,6 +481,12 @@ def emit_cs(path):
     A('            this.parallaxX = parallaxX; this.parallaxY = parallaxY; this.alpha = alpha;')
     A('            this.colW = colW; this.colH = colH; this.colX = colX; this.colY = colY; this.oneWay = oneWay;')
     A('        }')
+    A('    }')
+    A('')
+    A('    public struct Trash')
+    A('    {')
+    A('        public string sprite; public float x, y;')
+    A('        public Trash(string sprite, float x, float y) { this.sprite = sprite; this.x = x; this.y = y; }')
     A('    }')
     A('')
     A('    public struct PointLight')
@@ -440,6 +519,13 @@ def emit_cs(path):
             f(col[0]), f(col[1]), f(col[2]), f(col[3]), b_(s.get('oneway'))))
     A('    };')
     A('')
+    A('    /// <summary>Rifiuti da raccogliere (posizione del punto d\'appoggio).</summary>')
+    A('    public static readonly Trash[] TrashItems =')
+    A('    {')
+    for k, tx, ty in TRASH:
+        A('        new Trash("Trash/%s", %s, %s),' % (k, f(tx), f(ty)))
+    A('    };')
+    A('')
     A('    public static readonly PointLight[] Lights =')
     A('    {')
     for l in LIGHTS:
@@ -461,14 +547,13 @@ emit_cs(os.path.join(ROOT, 'Assets', 'Editor', 'LevelData.cs'))
 
 if __name__ == '__main__':
     shots = [
-        ('shot_a', (7.5, 2.9), ('Player/idle_0', 4.0, 0.0, False, 0.0)),
-        ('shot_b', (14.0, 3.4), ('Player/jump_1', 12.2, 2.6, False, 1.55)),
-        ('shot_c', (29.0, 2.9), ('Player/sprint_2', 30.0, 0.0, False, 0.0)),
-        ('shot_d', (40.0, 4.2), ('Player/run_3', 38.6, 3.3, True, 3.3)),
+        ('shot_day', (7.5, 2.9), ('Player/idle_0', 4.0, 0.0, False, 0.0), 'day', ('Dog/idle_0', 2.7, 0.0)),
+        ('shot_dusk', (14.0, 2.9), ('Player/run_2', 13.0, 0.0, False, 0.0), 'dusk', ('Dog/run_1', 11.6, 0.0)),
+        ('shot_night', (29.0, 2.9), ('Player/sprint_2', 30.0, 0.0, False, 0.0), 'night', ('Dog/run_3', 28.4, 0.0)),
+        ('shot_high', (38.5, 4.4), ('Player/idle_0', 38.6, 3.3, False, 3.3), 'day', ('Dog/idle_1', 37.6, 3.3)),
     ]
-    for nme, cam, pl in shots:
-        img = render(cam, pl)
-        Image.fromarray(upscale(img, 3)).save(os.path.join(PREV, nme + '.png'))
-    # wide strip for the overview
-    json.dump(dict(sprites=len(SPR), lights=len(LIGHTS)), sys.stdout)
+    for nme, cam, pl, tod, dg in shots:
+        img = render(cam, pl, tod=tod, dog=dg)
+        Image.fromarray(upscale(img, 2)).save(os.path.join(PREV, nme + '.png'))
+    json.dump(dict(sprites=len(SPR), lights=len(LIGHTS), trash=len(TRASH)), sys.stdout)
     print()

@@ -5,7 +5,7 @@ using UnityEngine;
 /// </summary>
 public class ControlsHint : MonoBehaviour
 {
-    [TextArea] public string text = "A / D  muovi      SPAZIO  salta      SHIFT  sprint      W / S  guarda";
+    [TextArea] public string text = "A / D  muovi     SPAZIO  salta     SHIFT  sprint     W / S  guarda     T  tempo veloce     M  meteo";
     public float showSeconds = 9f;
     public float fadeSeconds = 1.5f;
 
@@ -21,7 +21,7 @@ public class ControlsHint : MonoBehaviour
             style.alignment = TextAnchor.MiddleCenter;
             style.fontStyle = FontStyle.Bold;
         }
-        style.fontSize = Mathf.Max(12, Screen.height / 36);
+        style.fontSize = Mathf.Max(11, Screen.height / 42);
         float alpha = t < showSeconds ? 1f : 1f - (t - showSeconds) / fadeSeconds;
         Rect r = new Rect(0f, Screen.height - style.fontSize * 3.2f, Screen.width, style.fontSize * 2f);
 

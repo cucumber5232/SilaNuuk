@@ -1,7 +1,13 @@
 # Sila – Nuuk
 
-Platform 2D in pixel art ambientato a **Nuuk, Groenlandia**, durante la notte polare: case di legno colorate, neve, il fiordo e l'aurora boreale.
+Platform 2D in pixel art ambientato a **Nuuk, Groenlandia**. Un vecchio pescatore e il suo cane percorrono la città
+e la ripuliscono dai rifiuti: bottiglie, lattine, sacchetti, reti da pesca, pneumatici e fusti abbandonati.
 Progetto universitario realizzato con **Unity 6.3 LTS (6000.3.11f1)** e URP 2D.
+
+## Obiettivo
+
+Raccogliere tutti i rifiuti del livello: basta passarci sopra. Il contatore in alto a sinistra mostra il progresso;
+man mano che si pulisce sparisce anche lo sporco che galleggia nel fiordo.
 
 ## Comandi
 
@@ -10,12 +16,19 @@ Progetto universitario realizzato con **Unity 6.3 LTS (6000.3.11f1)** e URP 2D.
 | `A` / `D` (o frecce) | muoversi |
 | `Spazio` | saltare (tenendo premuto si salta più in alto) |
 | `Shift` | sprint |
-| `W` / `S` | guardare in alto / in basso da fermi |
+| `W` | guardare in alto da fermi |
+| `T` (tenuto) | far scorrere il tempo più in fretta |
+| `M` | cambiare meteo (sereno, neve, pioggia) |
+
+## Giorno, notte e meteo
+
+L'ora avanza da sola (un giorno dura 4 minuti, regolabile): cambiano il cielo, la luce, i colori degli sfondi;
+di notte si accendono lampioni e finestre e, col cielo sereno, compare l'aurora. Il meteo passa da solo tra
+sereno, neve e pioggia. Tutto si regola dall'oggetto **Game** nella scena (`DayNightCycle`, `WeatherSystem`).
 
 ## Stile
 
-Pixel art "hi-bit" (32 pixel per unità, palette estesa) con illuminazione dinamica 2D:
-luci calde di lampioni e finestre contro l'ambiente freddo, normal map sugli sprite, bloom leggero, neve che cade.
+Pixel art "hi-bit" (32 pixel per unità, palette estesa) con illuminazione dinamica 2D e normal map sugli sprite.
 
 ## Come aprirlo
 
@@ -30,8 +43,8 @@ Per ricrearla da zero: menu **Sila → Ricostruisci la scena di Nuuk**.
 
 | Cartella | Contenuto |
 | --- | --- |
-| `Assets/Art` | Sprite: `Player`, `Props`, `Tiles`, `Backgrounds`, `FX` (`*_n.png` = normal map, `*_emit.png` = parti luminose) |
-| `Assets/Scripts` | `PlayerController2D` (movimento, salto, sprint), `PlayerAnimator2D`, `CameraFollow2D`, `ParallaxLayer`, `LightFlicker2D`, `BlobShadow`, `ControlsHint` |
+| `Assets/Art` | Sprite: `Player`, `Dog`, `Trash`, `Props`, `Tiles`, `Backgrounds`, `FX` (`*_n.png` = normal map, `*_emit.png` = parti luminose) |
+| `Assets/Scripts` | `PlayerController2D` (movimento, salto, sprint), `PlayerAnimator2D`, `DogCompanion`, `TrashItem`, `CleanupManager`, `DayNightCycle`, `WeatherSystem`, `CameraFollow2D`, `ParallaxLayer`, `LightFlicker2D`, `BlobShadow`, `ControlsHint` |
 | `Assets/Editor` | `SceneBuilder` (monta la scena e imposta l'importazione pixel art) e `LevelData` (disposizione del livello, generato) |
 | `Assets/Settings` | Impostazioni URP 2D |
 | `Tools/ArtGenerator` | Script Python (Pillow, NumPy, SciPy) che generano tutti gli sprite e `LevelData.cs` |

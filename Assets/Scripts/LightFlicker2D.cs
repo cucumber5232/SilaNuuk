@@ -9,6 +9,8 @@ public class LightFlicker2D : MonoBehaviour
 {
     [Range(0f, 1f)] public float amount = 0.06f;
     public float speed = 6f;
+    /// <summary>Fattore esterno (es. ciclo giorno/notte: 0 = spenta, 1 = piena).</summary>
+    [HideInInspector] public float multiplier = 1f;
 
     Light2D target;
     float baseIntensity;
@@ -24,6 +26,6 @@ public class LightFlicker2D : MonoBehaviour
     void Update()
     {
         float n = Mathf.PerlinNoise(seed, Time.time * speed);
-        target.intensity = baseIntensity * (1f + (n - 0.5f) * 2f * amount);
+        target.intensity = baseIntensity * multiplier * (1f + (n - 0.5f) * 2f * amount);
     }
 }
