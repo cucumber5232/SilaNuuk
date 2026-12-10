@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// I suoni legati a cio' che il pescatore fa e a cio' che succede: passi, salto, raccolta, cassonetto, spazzola,
 /// rete, fusto che rotola e cade nel cassone, campanelli di lavoro finito. Tutto a volume basso e con piccole
-/// variazioni di tono, perche' resti rilassante. I file sono in Assets/Audio (Tools/ArtGenerator/gen_audio.py).
+/// variazioni di tono, perche' resti rilassante. I file sono in Assets/Audio.
 /// Si usa da qualunque script: Sfx.Pickup(), Sfx.Done(), Sfx.Work(1f)...
 /// </summary>
 public class Sfx : MonoBehaviour

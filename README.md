@@ -17,7 +17,7 @@ groenlandese, è il tempo, l'aria, il mondo, e anche il giudizio: quando la gent
 compare l'aurora mentre il narratore chiude la storia. Poi il cartello *Fine* con il riepilogo: `Invio` ricomincia dal
 porto, `Esc` lascia passeggiare nella città pulita.
 
-I testi sono in `Tools/ArtGenerator/build_assets.py` (`W.story`).
+I testi sono in `Assets/Editor/LevelData.cs`.
 
 ## Un solo mondo, tre luoghi
 
@@ -66,7 +66,7 @@ I cartelli lungo il percorso riportano fatti documentati sull'inquinamento e lo 
 | Kangaatsiaq: due sversamenti per circa 27.000 litri stimati (2025) | KNR, via LEO Network |
 | Camp Century: gasolio, PCB e rifiuti radioattivi sotto il ghiaccio, che il disgelo potrebbe scoprire | Colgan et al., Geophysical Research Letters, 2016; NASA |
 
-I testi dei cartelli si trovano in `Tools/ArtGenerator/build_assets.py` (funzione `sign_at`).
+I testi dei cartelli si trovano in `Assets/Editor/LevelData.cs`.
 
 ## Comandi
 
@@ -85,7 +85,7 @@ I testi dei cartelli si trovano in `Tools/ArtGenerator/build_assets.py` (funzion
 
 ## Suoni e musica
 
-Tutto l'audio è sintetizzato da `Tools/ArtGenerator/gen_audio.py` (file in `Assets/Audio`, sostituibili) ed è tenuto
+Tutto l'audio è sintetizzato (file in `Assets/Audio`, sostituibili) ed è tenuto
 volutamente basso e morbido.
 
 - **Scrittura**: ogni lettera che compare nel racconto e nei fumetti degli abitanti fa un "tock" morbido e profondo,
@@ -131,11 +131,10 @@ Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 | --- | --- |
 | `Assets/Art` | Sprite: `Player`, `Dog`, `Npc`, `Trash`, `Props`, `Tiles`, `Backgrounds`, `FX` (`*_n.png` = normal map, `*_emit.png` = parti luminose) |
 | `Assets/Scripts` | Vedi sotto |
-| `Assets/Editor` | `SceneBuilder` (monta la scena e imposta l'importazione pixel art) e `LevelData` (disposizione del mondo, generato) |
+| `Assets/Editor` | `SceneBuilder` (monta la scena e imposta l'importazione pixel art) e `LevelData` (disposizione del mondo) |
 | `Assets/Scenes` | `Nuuk`: l'intero mondo in una scena |
 | `Assets/Settings` | Impostazioni URP 2D |
 | `Assets/Audio` | Suoni, sottofondi e i quattro strati della musica |
-| `Tools/ArtGenerator` | Script Python (Pillow, NumPy, SciPy) che generano tutti gli sprite, `LevelData.cs` e l'audio |
 
 ### Script
 
@@ -161,14 +160,6 @@ Per ricrearla da zero: menu **Sila → Ricostruisci il mondo di Nuuk**.
 - **Movimento**: oggetto **Player** → `PlayerController2D` (velocità, altezza e durata del salto, "coyote time").
 - **Sacco**: oggetto **Player** → `PlayerInteractor` → `capacity`.
 - **Quanto è grigio l'inizio**: oggetto **Game** → `WorldMood` (saturazione, esposizione, smog).
-- **Disposizione del mondo** (rifiuti, cassonetti, lavori, cartelli, abitanti, frasi): `Tools/ArtGenerator/build_assets.py`,
-  poi rigenerare e ricostruire la scena dal menu **Sila**.
+- **Disposizione del mondo** (rifiuti, cassonetti, lavori, cartelli, abitanti, frasi): `Assets/Editor/LevelData.cs`,
+  poi ricostruire la scena dal menu **Sila**.
 
-## Rigenerare gli sprite
-
-```
-cd Tools/ArtGenerator
-pip install pillow numpy scipy
-python build_assets.py ../..
-python gen_audio.py ../.. all
-```

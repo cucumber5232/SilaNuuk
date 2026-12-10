@@ -1185,7 +1185,7 @@ public static class SceneBuilder
         return list.ToArray();
     }
 
-    /// <summary>Carica i suoni Assets/Audio/&lt;name&gt;_0.wav, _1.wav... (generati da Tools/ArtGenerator/gen_audio.py).</summary>
+    /// <summary>Carica i suoni Assets/Audio/&lt;name&gt;_0.wav, _1.wav....</summary>
     static AudioClip[] LoadClips(string name, int count)
     {
         List<AudioClip> list = new List<AudioClip>();

@@ -4,7 +4,7 @@ using UnityEngine;
 /// Il suono delle lettere che compaiono: un "tock" morbido e profondo per ogni carattere, come una tastiera ben
 /// lubrificata sentita da vicino. Sceglie ogni volta una variante diversa, con piccole differenze di tono e volume,
 /// cosi' il ritmo non suona meccanico. Punti e virgole hanno un colpo piu' basso.
-/// I suoni sono in Assets/Audio (generati da Tools/ArtGenerator/gen_audio.py) e si possono sostituire.
+/// I suoni sono in Assets/Audio e si possono sostituire.
 /// </summary>
 public class TypeSound : MonoBehaviour
 {
